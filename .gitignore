@@ -1,0 +1,9 @@
+# local runtime data, never committed
+.venv/
+cases/
+datasets/
+tools/
+out/
+__pycache__/
+*.pyc
+*.tmp

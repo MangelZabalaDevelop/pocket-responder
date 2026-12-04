@@ -1,0 +1,8 @@
+{
+  "name": "pocket-responder",
+  "display_name": "Pocket Responder",
+  "version": "1.0.0",
+  "description": "A full incident response team on your Dell Pro Precision with NVIDIA GB10. A Lead Investigator runs a crew of subagents (Log Analyst, Reverse Engineer, Threat Intel, Visual Designer, Executive Writer) that investigate a break-in on-device, explain it in plain words and deliver a sealed PDF report. Watch the crew live in the War Room panel. Needs the local responder MCP server (Settings > MCP servers).",
+  "author": "Miguel Zabala (community project, Dell Pro Precision Ambassador Hackathon)",
+  "license": "Apache-2.0"
+}

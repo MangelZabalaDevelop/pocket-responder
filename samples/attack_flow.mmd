@@ -1,0 +1,12 @@
+flowchart LR
+  S1["1. INITIAL ACCESS<br/><b>Hidden program started</b><br/>The front-office computer, 02:55 UTC<br/><i>steps 1</i>"]:::hit
+  S2["2. ENUMERATION<br/><b>Reached 1 more computer</b><br/>The second office computer<br/><i>steps 5</i>"]:::hit
+  S3["3. EXTRACTION<br/><b>Passwords and business files</b><br/>The front-office computer and the second office computer<br/><i>steps 4, 6</i>"]:::hit
+  S4["4. EXFILTRATION<br/><b>Files were packed, but no transfer was seen</b>"]:::miss
+  S5["5. ENCRYPTION<br/><b>No encryption or damage seen</b>"]:::miss
+  S1 --> S2 --> S3 --> S4 --> S5
+  H["STAYED HIDDEN<br/>2. Admin rights taken<br/>3. Hidden program installed<br/>7. Security turned off"]:::hide
+  S1 -.- H
+  classDef hit fill:#D7263D,color:#ffffff,stroke:#000000,stroke-width:2px
+  classDef miss fill:#F1F3F5,color:#868E96,stroke:#ADB5BD,stroke-dasharray:4 3
+  classDef hide fill:#000000,color:#76B900,stroke:#76B900

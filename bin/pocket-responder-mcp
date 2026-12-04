@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# stdio MCP server for Perplexity Portable Computer.
+# Register it in Perplexity: Settings > MCP servers > Add server > Local (stdio), command = full path of this file.
+ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+export POCKET_HOME="${POCKET_HOME:-$ROOT}"
+cd "$ROOT/mcp_server" && exec "$ROOT/.venv/bin/python" -m pocket_responder.server
