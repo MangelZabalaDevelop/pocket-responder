@@ -5,6 +5,7 @@
 <p align="center">
   <img alt="Runs 100% on-device" src="https://img.shields.io/badge/inference-100%25%20on--device-76B900?style=for-the-badge">
   <img alt="Perplexity Portable Computer" src="https://img.shields.io/badge/harness-Perplexity%20Portable%20Computer-20808D?style=for-the-badge&logo=perplexity&logoColor=white">
+  <img alt="Model PPLX 27B, local" src="https://img.shields.io/badge/model-PPLX%2027B%20%C2%B7%20local-20808D?style=for-the-badge">
   <img alt="Dell Pro Precision with GB10" src="https://img.shields.io/badge/Dell%20Pro%20Precision-GB10-0076CE?style=for-the-badge&logo=dell&logoColor=white">
   <img alt="NVIDIA Grace Blackwell" src="https://img.shields.io/badge/NVIDIA-Grace%20Blackwell-76B900?style=for-the-badge&logo=nvidia&logoColor=white">
   <img alt="License Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-lightgrey?style=for-the-badge">
@@ -30,8 +31,8 @@ So she tells the Dell workstation in the back office, in her own words:
 
 **Pocket Responder does the rest on its own.** A Lead Investigator opens a case, seals the evidence of every computer,
 calls in five specialists, and 30 minutes later Rosa has a plain answer, a colourful PDF report, a picture of the
-attack and three decisions that only she can make. Every word was produced by a 27B model running on the
-workstation itself. Nothing left the building.
+attack and three decisions that only she can make. Perplexity Portable Computer ran the crew, a 27B model on the
+workstation's own GPU did all the thinking, and nothing left the building.
 
 <p align="center">
   <img src="docs/img/war_room.gif" alt="The War Room: agents walk in, work at their desks, bring findings to the Lead and take a coffee break when done" width="90%">
@@ -78,23 +79,128 @@ response team that:
   the owner's yes.
 - **produces evidence that holds up.** SHA-256 sealed vault, hash-chained journal, every claim tied to an evidence ID.
 
+## Why it works
+
+Three pieces, each doing the part it is best at:
+
+- **Perplexity Portable Computer runs the crew:** the chat Rosa talks to, the agents, their skills and their tools.
+- **PPLX 27B does the thinking:** big enough to investigate with 14 tools over long contexts, small enough to run
+  four agents at once.
+- **The Dell Pro Precision with GB10 holds all of it in one memory:** the model, four agent contexts and 196,081
+  events of evidence, at the same time, on a desk.
+
+### Perplexity Portable Computer is the platform
+
+Pocket Responder does not ship an agent framework, a chat app or a model server. Portable Computer already runs all
+of that on the workstation, so this repository only adds what is specific to incident response: seven skills of our
+own (333 lines of instructions), the humanizer skill and one MCP server (about 2,300 lines of Python).
+
+| What a response team needs | What Portable Computer provides | How Pocket Responder uses it |
+|---|---|---|
+| A way for the owner to ask | The desktop chat, in Local mode | Rosa writes what she saw in her own words. The answer and the files come back in the same chat |
+| A brain that stays in the building | On-device models served by vLLM, chosen in **Settings > Local Inference** | PPLX 27B runs on the GB10's GPU |
+| A team, not one bot | Subagents (`spawn_subagent`) that run in parallel | A Lead and five specialists, in two waves |
+| Know-how written down | Skills, packaged as a plugin | One skill per role, the case procedure and the humanizer writing rules |
+| Safe hands on the evidence | Local MCP servers over stdio, used only in Local mode, with approvals per server and per tool | The `responder` server: 14 tools, the only way the agents reach the evidence |
+| Deliverables the owner can open | Files shared into the chat | The PDF report and the story map arrive as file cards |
+| Control over what leaves the device | Separate switches for web search, web connectors and cloud models | An investigation needs none of them ([see below](#everything-stays-on-the-desk)) |
+
+### PPLX 27B is the right size for the GB10
+
+The GB10 puts a 20-core Arm CPU (10 Cortex-X925 and 10 Cortex-A725 cores) and a Blackwell GPU on one chip, with
+**128 GB of LPDDR5x memory that both share**, at about 273 GB/s
+([NVIDIA GB10 whitepaper](https://www.nvidia.com/content/dam/en-zz/Solutions/dgx-spark/nvidia-gb10-superchip-whitepaper.pdf)).
+The model, the agents' memory and the evidence database live in the same pool, so nothing has to squeeze into a
+separate graphics card. This is how that memory is split during an investigation:
+
+```
+128 GB of unified memory on the GB10
+├── 65 %  PPLX 27B in vLLM ......... 27.6 GB of weights + cache for about 4.9 million tokens (FP8)
+├──  5 %  a small PII-masking model that Portable Computer also runs on-device
+└── 30 %  everything else .......... DuckDB with 196,081 events, Hayabusa, the responder server,
+                                     the War Room and the desktop
+```
+
+Why this size fits, with numbers from run 8:
+
+- **Room for the whole crew.** Portable Computer serves up to four requests at once, each with up to 256K tokens of
+  context. Four full contexts need about 1 million tokens of cache and the GB10 holds 4.9 million, so the Lead and
+  three specialists think in parallel and nobody waits for memory: 0 preemptions in 149 model calls.
+- **Long memory is cheap.** Every agent re-reads its whole conversation on every turn: 8.8 million prompt tokens in
+  run 8, about 59,000 per call. Prefix caching served 94% of them from memory, so only about 490,000 tokens had to be
+  computed.
+- **Fast enough on one chip.** Writing text is limited by memory speed, because each new token reads all of the
+  model's weights. Portable Computer adds speculative decoding: a small draft model proposes 7 tokens and PPLX 27B
+  checks them in one pass. In run 8 that gave 3.7 tokens per pass instead of 1.
+- **Smart enough for the job.** Portable Computer describes PPLX 27B as optimized for local and hybrid agentic tasks
+  and recommends it for this machine. It follows 333 lines of skills, drives 14 tools and keeps a 59,000-token
+  investigation together. Where a model this size still slips, the server's guards catch it
+  ([Built to be trusted](#built-to-be-trusted)).
+
+### Everything stays on the desk
+
+- **The model** runs in vLLM, inside a Docker container that Portable Computer manages, and listens on `127.0.0.1`
+  only.
+- **The agents** run inside Portable Computer, in Local mode, on the same workstation.
+- **The tools** are a child process that Portable Computer talks to over stdio. The `responder` server has no
+  networking code. Its only socket is the War Room page, bound to `127.0.0.1`.
+- **The evidence** stays read-only in a SHA-256 sealed vault in the case folder, and the agents reach it only through
+  the 14 tools.
+- **The report** is drawn by local Python (ReportLab and Cairo) and written to the case folder.
+
+Why that matters when the problem is a break-in:
+
+1. **Evidence is the most sensitive data a business has.** Event logs hold user names, command lines, customer files
+   and payroll paths. Uploading them to find out whether you were breached can turn into a second breach.
+2. **Chain of custody.** Evidence that never left the machine, sealed with SHA-256 and logged in a hash-chained
+   journal, is easier to defend in front of an insurer or the police.
+3. **No meter running.** Run 8 pushed 8.8 million prompt tokens through the model. On the GB10 that costs
+   electricity, not credits: 0 cloud credits were used.
+4. **The owner stays in control.** Nothing on any computer changes without her yes, and nothing leaves the
+   workstation unless she allows it.
+
+> [!TIP]
+> **Strictly on-device.** Portable Computer has three switches for what may leave the device, in
+> **Settings > Local Inference**: *Allow external web search*, *Allow web connectors* and *Allow cloud models*.
+> Pocket Responder needs none of them, and its skills already forbid sending logs or personal data to web search.
+> Set all three to **Never allow** to close those paths for the whole investigation.
+
+Pocket Responder itself uses the network only once, in `install.sh`, to download Python packages, the Hayabusa
+detection engine and the public recorded attack used by the demo.
+
 ## Local inference, measured
 
-Everything the agents think runs on the GB10. Perplexity Portable Computer is the harness, the local model does the
-work, and the `responder` tools run on the same box.
+The model rows come from the model server's own counters, read with
+[`scripts/inference_stats.py`](scripts/inference_stats.py) right after run 8 (the server had started 7 minutes before
+the run).
 
-| Measured on a Dell Pro Precision with GB10 (run 8, 2026-12-03) | |
+| Measured on a Dell Pro Precision with GB10 | Run 8, 2026-12-03 |
 |---|---|
-| Model | PPLX 27B, local, served by Portable Computer (vLLM, 256K context) |
-| Agents | 6 (Lead + 5 specialists), up to 4 generating at the same time |
+| Model | PPLX 27B (27.6 GB), served by Portable Computer with vLLM: 256K context, up to 4 requests at once |
+| Agents | 6 (Lead + 5 specialists), in waves so that at most 4 generate at the same time |
+| Model calls | 149, none failed, about 59,000 tokens of context per call |
+| Prompt tokens | 8.85 million, 94% served from the prefix cache |
+| Generated tokens | 40,288, at 3.7 tokens per model pass thanks to speculative decoding |
+| Memory | 65% of the 128 GB for the model and its cache (4.9 million tokens, FP8), 0 preemptions |
 | Evidence processed | 196,081 Windows events from 4 computers, 43,971 Sigma detections |
 | Result | 12 confirmed attack steps, 7 indicators, 3 decisions for the owner, 8-page PDF |
 | Time | about 30 minutes, start to sealed report |
 | Cloud credits used | **0** |
 | Data sent off the device during the investigation | **none** (no `perplexity_ask`, no web search, no outside model) |
 
-The only network traffic is during `install.sh`: Python packages, the Hayabusa detection engine and the public
-recorded attack used by the demo.
+```
+$ python3 scripts/inference_stats.py
+On-device model server at http://127.0.0.1:18080/metrics  (counters since it started)
+  ...
+  model calls............. 149 (0 failed)
+  prompt tokens........... 8,848,566 (94% served from the prefix cache)
+  average context......... 59,386 tokens per call
+  generated tokens........ 40,288
+  speculative decoding.... 3.7 tokens per model pass (38% of drafted tokens accepted)
+  cache................... room for 4,912,128 tokens (fp8_e4m3), 65% of memory reserved
+  preemptions............. 0 (requests paused for lack of memory)
+  latency................. 5.3 s to first token, 24.7 s per call on average
+```
 
 ## How it works
 
@@ -104,7 +210,7 @@ flowchart LR
 
     subgraph GB10["Dell Pro Precision with NVIDIA GB10 · everything below runs on-device"]
         direction LR
-        PPC["Perplexity<br/>Portable Computer<br/>(harness)"] <--> LLM["PPLX 27B<br/>local model"]
+        PPC["Perplexity<br/>Portable Computer<br/>(harness)"] <--> LLM["PPLX 27B in vLLM<br/>127.0.0.1 only"]
         PPC --> Lead["Lead Investigator<br/>skill: ir-lead"]
         Lead -- spawn_subagent --> Crew["Log Analyst · Reverse Engineer<br/>Threat Intel · Visual Designer<br/>Executive Writer"]
         Lead & Crew <-- "MCP (stdio)" --> BB["responder MCP server<br/>14 tools"]
@@ -173,9 +279,10 @@ Pocket Responder is a **defensive** tool. It contains no attack tools, no exploi
 
 ## Quick start
 
-**You need:** a Dell Pro Precision with GB10 (Ubuntu 24.04, aarch64) or a Linux workstation with an NVIDIA RTX GPU
-with 24 GB or more, [Perplexity Portable Computer](https://www.perplexity.ai/hub/products/portable-computer#setup)
-installed with the local model downloaded, and about 2 GB of free disk.
+**You need:** a Dell Pro Precision with GB10 (Ubuntu 24.04, aarch64) with
+[Perplexity Portable Computer](https://www.perplexity.ai/hub/products/portable-computer#setup) installed and its
+recommended local model, PPLX 27B, downloaded, plus about 2 GB of free disk. The installer and the self-test also run
+on x86-64 Linux, but the model needs a machine that Portable Computer supports for local inference.
 
 ```bash
 git clone https://github.com/MangelZabalaDevelop/pocket-responder.git ~/pocket-responder
@@ -213,8 +320,13 @@ flashed on the front-office computer, then it got really slow, and now I am scar
 anything about computers. Can you find out what happened and tell me what to do?
 ```
 
+For a strictly on-device run, first set the three switches in **Settings > Local Inference** to **Never allow**
+([why](#everything-stays-on-the-desk)).
+
 The War Room opens and docks on the right within seconds. The case files (PDF, story map, evidence package) land in
 `cases/CASE-<date>-<time>/reports/`. A finished example (run 7: PDF, story map, owner report) is in [`samples/`](samples).
+Right after the run, `python3 scripts/inference_stats.py` shows what the local model did: calls, tokens, cache hits
+and speculative decoding.
 
 Want to see the War Room without running a case? While a case is open,
 `cd mcp_server && ../.venv/bin/python ../tests/warroom_demo.py` feeds it a scripted crew conversation.
@@ -224,7 +336,7 @@ Want to see the War Room without running a case? While a case is open,
 ```
 pocket-responder/
 ├── install.sh                  one-command install + self-test
-├── bin/pocket-responder-mcp            stdio launcher that Perplexity runs
+├── bin/pocket-responder-mcp    stdio launcher that Perplexity runs
 ├── config/scope.yaml           machines the agents are allowed to examine
 ├── mcp_server/pocket_responder/
 │   ├── server.py               the 14 MCP tools and their guards
@@ -236,6 +348,7 @@ pocket-responder/
 │   └── assets/warroom.html     the pixel-art office (no external files, works offline)
 ├── skill/                      8 Perplexity skills: pocket-responder, ir-lead, 5 crew roles, humanizer
 ├── plugin/ + dist/             Perplexity plugin manifest and ready-to-upload zip
+├── scripts/                    plugin builder, local model stats (inference_stats.py)
 ├── tests/                      self-test, War Room demo feed, headless War Room capture, agent loop
 ├── samples/                    a real run: PDF report, story map, screenshots
 └── docs/                       how it works, images
@@ -255,7 +368,8 @@ pocket-responder/
   downloaded by the installer under its own license.
 - [`humanizer`](skill/humanizer) skill by Siqi Chen, MIT License (see its `LICENSE`).
 - Built with [Perplexity Portable Computer](https://www.perplexity.ai/hub/products/portable-computer),
-  [MCP](https://modelcontextprotocol.io), [DuckDB](https://duckdb.org) and ReportLab.
+  [MCP](https://modelcontextprotocol.io), [DuckDB](https://duckdb.org) and ReportLab. Portable Computer serves the
+  local model with [vLLM](https://github.com/vllm-project/vllm).
 
 <p align="center">
   <img src="docs/img/dell_nvidia_lockup.png" alt="Dell Technologies and NVIDIA" width="360">

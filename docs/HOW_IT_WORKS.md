@@ -54,6 +54,28 @@ Perplexity's `spawn_subagent` runs specialists in parallel. Every subagent sees 
 from the skill it loads. The local model serves 4 sequences at a time, so the Lead works in waves of 3 specialists.
 See [`crew/CREW.md`](../crew/CREW.md) for the measurements and the report format the specialists use.
 
+## The inference stack on the GB10
+
+Portable Computer serves PPLX 27B with vLLM, in a Docker container it manages, published on `127.0.0.1` only. This is
+what we observed on our Dell Pro Precision with GB10 (Portable Computer as of December 2026):
+
+| Setting | Value | What it means for the crew |
+|---|---|---|
+| Context length | 262,144 tokens | An agent keeps a whole investigation in one conversation |
+| Requests at once | 4 | The Lead plus three specialists, which is why the crew works in waves |
+| Tokens per scheduler step | 8,192 | Long prompts are processed in chunks while other agents keep generating |
+| Memory reserved | 65% of the 128 GB of unified memory | The 27.6 GB of weights plus a cache for about 4.9 million tokens |
+| Cache | FP8, prefix caching on | Conversation prefixes that repeat are not computed again (94% hits in run 8) |
+| Speculative decoding | DFlash draft model, 7 tokens per step | 3.7 tokens per pass of the 27B model in run 8 |
+
+A second, small model runs next to it: a PII-masking classifier that takes 5% of the memory. Everything else on the
+machine (DuckDB, Hayabusa, the `responder` server, the War Room, the desktop) shares the remaining memory with no copy
+to a separate graphics card.
+
+[`scripts/inference_stats.py`](../scripts/inference_stats.py) reads the server's Prometheus counters (`/metrics` on
+localhost) and prints the numbers quoted in the README. The counters start when the model server starts, so read them
+right after a run.
+
 ## The War Room
 
 `warroom.py` serves a single offline HTML page (`assets/warroom.html`) on `127.0.0.1:8765` and pushes the case state
