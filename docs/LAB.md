@@ -6,9 +6,11 @@ file, invoice and order in it is fake.
 
 ![Rosa's Bakery lab: five virtual machines on a VMware host, the router and the Dell Pro Precision with GB10 on the lab network](img/lab_network.png)
 
-**Status, December 2026.** The lab is built, verified and reachable from the GB10. Live collection from it is being
-wired. The investigation in the main README, its samples and its numbers come from replay mode instead: the public
-recording of MITRE's APT29 emulation ([Safety and scope](../README.md#safety-and-scope)).
+**Status, December 2026.** The lab is built and verified, and live mode is connected to it: the Pocket Responder
+client runs on the four Windows machines, and on December 4 one collection from each sealed 61 event log files (about
+396,000 events) with every fingerprint matching the one taken on the machine. There is no intrusion in the lab yet.
+The investigation in the main README, its samples and its numbers come from replay mode: the public recording of
+MITRE's APT29 emulation ([Safety and scope](../README.md#safety-and-scope)).
 
 ## Host and network
 
@@ -85,12 +87,11 @@ A lab with perfect security would teach nothing about a small business, so Rosa'
 - No real personal data.
 - Nothing reachable from the internet.
 - Defender, the firewall, UAC and auditing stay on.
-- No Velociraptor client yet. Installing it is part of live mode
-  ([what live mode needs](../README.md#live-mode-what-to-install-and-how-to-give-access)).
+- Nothing on WEB01 from Pocket Responder: this build collects Windows event logs only. The four Windows machines run
+  the Pocket Responder client ([what live mode needs](../README.md#live-mode-what-to-install-and-how-to-give-access)).
 
 ## Next
 
-1. Wire live collection: the Velociraptor server on the GB10, the client on the four Windows machines and
-   `evidence_collect` in live mode.
+1. ~~Wire live collection~~: done on December 4, 2026.
 2. Emulate an intrusion on these machines only, with a written manifest of every step as the answer key.
 3. Run the crew on it and publish the resulting evidence and the manifest, never the tools used to produce them.

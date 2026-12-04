@@ -175,6 +175,14 @@ def analyse(case: Case) -> dict:
             "pending": len(pending), "window": [first, last]}
 
 
+def art_label(art: dict) -> str:
+    """Short name of an evidence file: the event log channel in live mode, the package in replay mode."""
+    name = art.get("name")
+    if not name:
+        return art["package"]
+    return name.removesuffix(".evtx").replace("Microsoft-Windows-", "").replace("%4", "/")
+
+
 def _tz() -> str:
     try:
         from .config import load_scope
@@ -340,7 +348,7 @@ def technician_report(case: Case, stats: dict) -> str:
         out.append(f"- {p['id']}: `{p['action']}` on `{clean(p['target'])}` ({p['status']}). {clean(p['reason'])}")
     out += ["", "## Evidence vault (chain of custody)", "", "| Artifact | Host | Package | SHA-256 | Bytes | Collected |", "|---|---|---|---|---|---|"]
     for art in s["artifacts"]:
-        out.append(f"| {art['id']} | {art['host']} | {art['package']} | `{art['sha256']}` | {art['bytes']:,} | {art['collected_at']} |")
+        out.append(f"| {art['id']} | {art['host']} | {art_label(art)} | `{art['sha256']}` | {art['bytes']:,} | {art['collected_at']} |")
     out += ["", "## Attack flow", "", "```mermaid", mermaid(case), "```"]
     return "\n".join(out)
 
@@ -373,7 +381,7 @@ def payload(case: Case, stats: dict, a: dict) -> dict:
         "iocs": [{**i, "value": clean(i["value"]), "note": clean(i.get("note", ""))} for i in s["iocs"]],
         "proposals": [{**p, "headline": proposal_headline(case, p), "plain_reason": clean(p["plain_reason"]),
                        "reason": clean(p["reason"])} for p in s["proposals"]],
-        "artifacts": s["artifacts"], "stats": stats, "journal_ok": case.verify_journal(), "tools": _tools(),
+        "artifacts": [{**art, "label": art_label(art)} for art in s["artifacts"]], "stats": stats, "journal_ok": case.verify_journal(), "tools": _tools(),
     }
 
 

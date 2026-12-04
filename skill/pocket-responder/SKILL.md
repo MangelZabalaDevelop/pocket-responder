@@ -21,9 +21,12 @@ follows. If subagents are not available, do every step yourself.
 ## How to work
 
 1. `case_open` with the owner's exact words, then `hosts_list`.
-2. If the mode is `live` and a machine is not authorized, call `access_authorize` for it. Never ask for a password in
-   chat: the secure form collects it and you never see it.
-3. `evidence_collect(host, "logs")` for every machine in scope, starting with the one the owner mentioned.
+2. If the mode is `live`, `hosts_list` shows whether each computer's Pocket Responder client is connected. For each
+   connected computer that is not authorized yet, call `access_authorize`: the owner answers a permission form in the
+   chat. Never ask for a password, Pocket Responder never needs one. If a computer has no connected client or the
+   owner says no, skip it and say so in the final answer.
+3. `evidence_collect(host, "logs")` for every machine in scope (in live mode, every authorized one), starting with the
+   one the owner mentioned. A live collection can take a few minutes.
 4. `detections_summary` (start with `min_level="high"`, then `medium` if needed) to find leads.
 5. Confirm every lead in the raw evidence with `events_query`, `evidence_get` and, for any encoded or obfuscated
    command (`-enc`, `FromBase64String`, `GzipStream`, long random-looking strings), `evidence_decode`.

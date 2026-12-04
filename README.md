@@ -144,6 +144,9 @@ Why this size fits, with numbers from run 8:
 - **The agents** run inside Portable Computer, in Local mode, on the same workstation.
 - **The tools** are a child process that Portable Computer talks to over stdio. The `responder` server has no
   networking code. Its only socket is the War Room page, bound to `127.0.0.1`.
+- **Live mode** adds a private Velociraptor server on the GB10. The computers on the owner's list connect to it over
+  the local network. Its API answers only on `127.0.0.1`, where Pocket Responder reaches it through the Velociraptor
+  program.
 - **The evidence** stays read-only in a SHA-256 sealed vault in the case folder, and the agents reach it only through
   the 14 tools.
 - **The report** is drawn by local Python (ReportLab and Cairo) and written to the case folder.
@@ -165,10 +168,10 @@ Why that matters when the problem is a break-in:
 > Pocket Responder needs none of them, and its skills already forbid sending logs or personal data to web search.
 > Set all three to **Never allow** to close those paths for the whole investigation.
 
-Pocket Responder itself uses the network only once, in `install.sh`, to download Python packages, the Hayabusa
-detection engine and the public recorded attack used by the demo. In
-[live mode](#live-mode-what-to-install-and-how-to-give-access) it will also use the local network, only to reach the
-computers on the owner's list.
+Pocket Responder itself uses the internet only to install: `install.sh` downloads Python packages, the Hayabusa
+detection engine and the public recorded attack used by the demo, and `scripts/live_setup.sh` downloads Velociraptor.
+In [live mode](#live-mode-what-to-install-and-how-to-give-access) the evidence travels only over the local network,
+from the computers on the owner's list to the GB10.
 
 ## Local inference, measured
 
@@ -263,9 +266,11 @@ claim before it reaches the report.
 | **Plain words for the owner** | Owner-facing text with IP addresses, hashes, em dashes or stock AI phrases is rejected (humanizer rules) |
 | **Propose, never act** | `containment_propose` only records a proposal. Nothing on any computer is changed without the owner's yes |
 | **Chain of custody** | Evidence is stored read-only with SHA-256, and every action goes into a hash-chained journal the report verifies |
+| **The owner's yes, per computer** | In live mode nothing is copied from a computer until the owner allows it in a form, and Pocket Responder's key to Velociraptor is refused anything that runs programs |
 | **Closed tool list** | The agents reach the evidence only through 14 fixed tools, which limits what prompt injection in a log can do |
 
-Every guard is exercised by the self-test (`tests/smoke_client.py`, 19 checks, no AI model needed).
+Every guard is exercised by the self-test (`tests/smoke_client.py`, 19 checks, no AI model needed). Live mode has
+its own check against the lab, `tests/live_client.py`.
 
 ## Safety and scope
 
@@ -278,8 +283,8 @@ It was built and tested only in controlled labs, never on a real business.
 - **The Rosa's Bakery lab.** For live mode we built Rosa's business as five virtual machines on VMware, with
   fictional people and fake data ([next section](#rosas-bakery-a-controlled-lab)).
 - **Scope file.** Only the machines listed in [`config/scope.yaml`](config/scope.yaml) can be examined.
-- **Live mode (being wired).** Collecting from real computers will need a client on each one and the owner's
-  one-time access through a secure form. The password goes to the `responder` server, never to the model or the chat
+- **Live mode.** Pocket Responder collects only from computers on the owner's list that run its client, and only
+  after the owner says yes in a form in the chat. It never asks for a password, and it only reads
   ([what it needs](#live-mode-what-to-install-and-how-to-give-access)).
 
 ## Rosa's Bakery, a controlled lab
@@ -289,7 +294,7 @@ and an online store, on the same network as the GB10. It gives Pocket Responder 
 a real one, with nobody's real computers at risk.
 
 <p align="center">
-  <img src="docs/img/lab_network.png" alt="Rosa's Bakery lab: DC01, CASHIER-PC, FS01, SQL01 and WEB01 on a VMware host, connected over the lab LAN to the router and to the Dell Pro Precision with GB10 that runs Pocket Responder" width="100%">
+  <img src="docs/img/lab_simple.png" alt="Rosa's Bakery test network: the counter PC, shared files, billing and main server on Windows, the online store on Linux, the router, and the Dell Pro Precision with GB10 running Pocket Responder" width="100%">
 </p>
 
 - **We own every machine.** Five virtual machines on one VMware Workstation host (Intel Core i9-14900K, 128 GB RAM),
@@ -307,9 +312,11 @@ a real one, with nobody's real computers at risk.
 
 **What ran where.** The investigation behind the samples, screenshots and numbers in this README is replay mode: the
 recorded APT29 emulation, whose four computers Pocket Responder presents to Rosa as hers (SCRANTON is "the
-front-office computer"). The Rosa's Bakery lab is where live mode is being connected. Its attack scenario will run
-only on these machines, and this repository will publish the resulting evidence, never attack tools. Full
-description: [docs/LAB.md](docs/LAB.md).
+front-office computer"). Live mode is connected to this lab: Pocket Responder collects the event logs of its four
+Windows computers (61 files and about 396,000 events in about 90 seconds, every fingerprint matching the one taken on
+the computer). The lab has no intrusion yet, so those logs only show it being built. Its attack scenario will run only
+on these machines, and this repository will publish the resulting evidence, never attack tools. Full description,
+with the technical network map: [docs/LAB.md](docs/LAB.md).
 
 ## Quick start
 
@@ -368,58 +375,82 @@ Want to see the War Room without running a case? While a case is open,
 ## Live mode: what to install and how to give access
 
 > [!NOTE]
-> Live mode is being wired against the [Rosa's Bakery lab](#rosas-bakery-a-controlled-lab). The scope file and the
-> access form are already in the code, and asking for a live collection answers "not enabled in this build yet".
-> The demo above runs in replay mode and needs nothing installed on any computer.
+> Live mode is connected to the [Rosa's Bakery lab](#rosas-bakery-a-controlled-lab): Pocket Responder collects and
+> seals the event logs of its four Windows computers. The demo above runs in replay mode and needs nothing installed
+> on any computer.
 
-Pocket Responder does not scan networks or break into computers. It will reach a computer only when three things are
-true: the computer is on the owner's list, it runs the collection client, and the owner has given access.
+Pocket Responder does not scan networks or break into computers, and it never asks for a password. It reaches a
+computer only when three things are true: the computer is on the owner's list, it runs the Pocket Responder client,
+and the owner says yes in the chat.
 
 | Where | What gets installed | What it does |
 |---|---|---|
-| The Dell Pro Precision with GB10 | Pocket Responder and a [Velociraptor](https://docs.velociraptor.app/) server | Runs the crew, receives the evidence and keeps it sealed |
-| Every computer that should be reachable | The Velociraptor client, a small open-source Windows service | Copies event logs and the other fixed evidence packages, read-only, and talks only to the GB10 |
+| The Dell Pro Precision with GB10 | Pocket Responder and a private [Velociraptor](https://docs.velociraptor.app/) server | Runs the crew, receives the evidence and keeps it sealed |
+| Every computer that should be reachable | The Pocket Responder client: the open-source Velociraptor service, with the GB10's address and certificate built in | Sends a copy of its event logs when asked, and talks only to the GB10 |
 | The router and the internet | Nothing | No ports to open, nothing to upload |
 
-**1. List the computers.** Set `mode: live` in [`config/scope.yaml`](config/scope.yaml) and add each computer with
-the name the owner knows it by and its address. Pocket Responder refuses any computer that is not on the list.
+**1. Set up the server on the GB10, once.**
+
+```bash
+scripts/live_setup.sh
+```
+
+The script downloads Velociraptor 0.77.4 (checksum verified) and keeps everything it creates in `live/`, which is
+never committed: the server's keys and certificate, the client installer `live/share/pocket-responder-client.msi` and
+Pocket Responder's own key to the server. That key has the *investigator* role: it can collect artifacts and read the
+results, and Velociraptor refuses it anything that runs programs. The server runs as a user service. Computers connect
+to it on port 8000, and its API and admin page answer only on `127.0.0.1`.
+
+**2. Install the client on each computer.** Whoever looks after the computers runs the installer once on each one, by
+hand or with one Group Policy for the whole domain:
+
+```powershell
+msiexec /i pocket-responder-client.msi /qn
+```
+
+`scripts/live_setup.sh --share` serves the installer and its SHA-256 on the local network for 30 minutes. Each client
+then connects to the GB10 on that one port and to nothing else.
+
+**3. List the computers.** Copy [`config/scope.live.yaml`](config/scope.live.yaml) over `config/scope.yaml`, or point
+`POCKET_SCOPE` to it, and keep the computers the owner wants examined, with the names she knows them by. Pocket
+Responder refuses any computer that is not on the list.
 
 ```yaml
 mode: live
 organization: "Rosa's Bakery"
 hosts:
   CASHIER-PC:
-    label: "the front-office computer"
+    label: "Maria's computer at the counter"
     role: workstation
     address: 192.168.0.11
   FS01:
-    label: "the shared-folders computer"
+    label: "the shared files server"
     role: file server
     address: 192.168.0.14
 ```
 
-**2. Install the client on each of them.** There will be two ways, both limited to the computers on the list:
+**4. Rosa says yes, one computer at a time.** `hosts_list` shows which clients are connected. Before copying
+anything, `access_authorize` shows Rosa a form in the chat:
 
-- Whoever looks after the computers installs it once, with an installer that Pocket Responder will build with the
-  GB10's address and certificate. One Group Policy can install it on every domain computer at once.
-- Or Pocket Responder will install it itself over Windows remote administration, with the access Rosa gives in
-  step 3. In the lab, a Group Policy opens those ports to the GB10 alone.
+> *Pocket Responder would like to copy the event logs of Maria's computer at the counter (CASHIER-PC) to look for
+> signs of the break-in. It only reads. Nothing on that computer is changed, and the copy stays on this device.*
 
-Each client then connects to the GB10 on a single port and to nothing else.
+The form is an MCP elicitation, so her answer goes straight to the `responder` server, and the case journal records
+it. If the chat app cannot show forms, the owner's list from step 3 counts as her permission and the journal says so.
 
-**3. Give access once.** When the crew needs a computer, Perplexity will show Rosa a form:
+**5. What a collection does.** `evidence_collect` asks the computer's client for its event logs: security, Sysmon,
+PowerShell, scheduled tasks, remote access, Defender, WMI, BITS, file sharing and the firewall
+([the artifact](config/velociraptor/Custom.PocketResponder.EventLogs.yaml)). The client fingerprints every file on the
+computer itself. Pocket Responder seals each copy read-only in the vault and records both fingerprints, so anyone can
+check that they match. Then it reads the logs with Velociraptor's own parser and runs Hayabusa on the original files.
+From there the investigation works exactly as in replay mode.
 
-> *Pocket Responder needs one-time administrator access to the front-office computer (CASHIER-PC) to collect
-> evidence. Nothing will be changed on that machine.*
+**6. Stay in charge.** Perplexity's approvals, per server and per tool, decide which calls need a click. Collection
+only reads, containment is always a proposal that waits for Rosa's yes, and the clients stay under the control of
+whoever installed them (`msiexec /x` removes them).
 
-She types an administrator account and its password there. The form is an MCP elicitation sent by
-`access_authorize`, so the answer goes to the `responder` server, not to the model. The server keeps the password in
-memory only: it never returns it to the model and never writes it to disk. The case journal records which account
-gave access and when, never the password, and the password is gone when the server stops.
-
-**4. Stay in charge.** Perplexity's approvals, per server and per tool, decide which calls need a click. Collection
-only reads, containment is always a proposal that waits for Rosa's yes, and when the case closes Pocket Responder will
-remove the clients it installed.
+`tests/live_client.py` runs this whole path against the lab without an AI model: it lists the computers, answers the
+form with "Allow", collects, and prints what was sealed and flagged.
 
 ## Repository layout
 
@@ -427,27 +458,29 @@ remove the clients it installed.
 pocket-responder/
 ├── install.sh                  one-command install + self-test
 ├── bin/pocket-responder-mcp    stdio launcher that Perplexity runs
-├── config/scope.yaml           machines the agents are allowed to examine
+├── config/scope.yaml           machines the agents are allowed to examine (scope.live.yaml: the lab)
+├── config/velociraptor/        the evidence package live mode asks each computer for
 ├── mcp_server/pocket_responder/
 │   ├── server.py               the 14 MCP tools and their guards
 │   ├── case.py                 case file, evidence vault, hash-chained journal
 │   ├── ingest.py               event extraction, Hayabusa, DuckDB loading
+│   ├── live.py, velo.py        live mode: collect, verify and load through Velociraptor
 │   ├── phases.py               attack stages for the story map
 │   ├── report.py, render_pdf.py   PDF report, story map, evidence package
 │   ├── warroom.py, dock.py     live War Room server and side-panel docking
 │   └── assets/warroom.html     the pixel-art office (no external files, works offline)
 ├── skill/                      8 Perplexity skills: pocket-responder, ir-lead, 5 crew roles, humanizer
 ├── plugin/ + dist/             Perplexity plugin manifest and ready-to-upload zip
-├── scripts/                    plugin builder, local model stats (inference_stats.py)
-├── tests/                      self-test, War Room demo feed, headless War Room capture, agent loop
+├── scripts/                    live-mode setup, plugin builder, local model stats (inference_stats.py)
+├── tests/                      self-test, live-mode check, War Room demo feed, headless War Room capture, agent loop
 ├── samples/                    a real run: PDF report, story map, screenshots
 └── docs/                       how it works, the Rosa's Bakery lab (LAB.md), images
 ```
 
 ## Roadmap
 
-- **Live mode:** finish collection through Velociraptor and run the crew on the
-  [Rosa's Bakery lab](#rosas-bakery-a-controlled-lab) ([what it needs](#live-mode-what-to-install-and-how-to-give-access)).
+- **Live mode, next:** run the crew on an intrusion emulated in the [Rosa's Bakery lab](#rosas-bakery-a-controlled-lab),
+  and collect more than event logs (persistence, running programs, network connections).
 - **Voice:** Rosa speaks instead of typing, with an on-device speech model.
 - **Her language:** answers and reports in Spanish and other languages.
 

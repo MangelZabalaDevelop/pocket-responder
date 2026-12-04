@@ -63,15 +63,18 @@ def load_events(con, path: Path, artifact: str) -> int:
     return con.execute("SELECT count(*) FROM events").fetchone()[0] - before
 
 
-def run_hayabusa(events_file: Path, out: Path) -> None:
-    """Sigma + Hayabusa rules over the collected events. Minimum level: low."""
-    cmd = [str(tool_path("hayabusa")), "dfir-timeline", "-J", "-f", str(events_file), "-o", str(out),
+def run_hayabusa(source: Path, out: Path) -> None:
+    """Sigma + Hayabusa rules over the collected events. Minimum level: low.
+    source: a JSON lines file (replay mode) or a folder of .evtx event logs (live mode)."""
+    inp = ["-d", str(source)] if source.is_dir() else ["-J", "-f", str(source)]
+    cmd = [str(tool_path("hayabusa")), "dfir-timeline", *inp, "-o", str(out),
            "-t", "jsonl", "-p", "verbose", "-m", "low", "-w", "-q", "-Q", "-C", "-O"]
     subprocess.run(cmd, check=True, cwd=tool_path("hayabusa").parent,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=1800)
 
 
-def load_detections(con, path: Path, artifact: str) -> int:
+def load_detections(con, path: Path, artifact: str, by_file: dict[str, str] | None = None) -> int:
+    """by_file (live mode): {event log file name: artifact ID}, so every hit points to the sealed file it came from."""
     con.execute(SCHEMA)
     if not path.exists() or path.stat().st_size == 0:
         return 0
@@ -88,11 +91,16 @@ def load_detections(con, path: Path, artifact: str) -> int:
       (j->'Details')::VARCHAR, ?, j
     FROM (SELECT json AS j FROM read_ndjson_objects(?, maximum_object_size=20000000))
     """, [artifact, str(path)])
-    # link each detection to the exact source event (same host + record number + event id)
+    arts = [artifact]
+    for name, aid in (by_file or {}).items():
+        con.execute("UPDATE detections SET artifact = ? WHERE artifact = ? AND ends_with(lower(raw->>'EvtxFile'), ?)",
+                    [aid, artifact, "/" + name.lower()])
+        arts.append(aid)
+    # link each detection to the exact source event (same file, host, record number and event id)
     con.execute("""
     UPDATE detections SET event_ref = m.eid FROM (
       SELECT d.id did, min(e.id) eid FROM detections d JOIN events e
-        ON e.host = d.host AND e.record_number = d.record_id AND e.event_id = d.event_id
-      WHERE d.artifact = ? GROUP BY d.id) m
-    WHERE detections.id = m.did""", [artifact])
+        ON e.artifact = d.artifact AND e.host = d.host AND e.record_number = d.record_id AND e.event_id = d.event_id
+      WHERE list_contains(?, d.artifact) GROUP BY d.id) m
+    WHERE detections.id = m.did""", [arts])
     return con.execute("SELECT count(*) FROM detections").fetchone()[0] - before

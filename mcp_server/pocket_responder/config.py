@@ -38,6 +38,8 @@ class Scope:
 
 def load_scope(path: Path | None = None) -> Scope:
     path = Path(os.environ.get("POCKET_SCOPE", path or HOME / "config" / "scope.yaml"))
+    if not path.is_absolute():
+        path = HOME / path
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     hosts = {}
     for name, h in (raw.get("hosts") or {}).items():

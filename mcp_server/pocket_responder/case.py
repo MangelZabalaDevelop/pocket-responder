@@ -120,7 +120,10 @@ class Case:
             st["activity"] = st["activity"][-200:]
 
     # ---------- evidence vault ----------
-    def add_artifact(self, host: str, package: str, file: Path, source: str) -> dict:
+    def add_artifact(self, host: str, package: str, file: Path, source: str, name: str = "",
+                     source_sha256: str = "") -> dict:
+        """Seal one evidence file. source_sha256: the fingerprint taken where the file came from (live mode:
+        on the computer itself), recorded next to the vault fingerprint so anyone can check the copy."""
         with LOCK:
             digest = sha256_file(file)
             os.chmod(file, stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)   # read-only in the vault
@@ -128,6 +131,10 @@ class Case:
             art_id = f"A{len(self.state['artifacts']) + 1:03d}"
             art = {"id": art_id, "host": host, "package": package, "file": str(file.relative_to(self.dir)),
                    "sha256": digest, "bytes": file.stat().st_size, "collected_at": now(), "source": source}
+            if name:
+                art["name"] = name
+            if source_sha256:
+                art.update(source_sha256=source_sha256.lower(), matches_source=digest == source_sha256.lower())
             self.state["artifacts"].append(art)
             self.save()
             self.journal("evidence_collected", art)

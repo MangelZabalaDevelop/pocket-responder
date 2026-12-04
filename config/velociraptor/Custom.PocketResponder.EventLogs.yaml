@@ -1,0 +1,30 @@
+name: Custom.PocketResponder.EventLogs
+author: Pocket Responder
+description: |
+  Copies the Windows event logs that an incident investigation needs: security,
+  Sysmon, PowerShell, scheduled tasks, remote access, Defender, WMI, BITS, file
+  sharing and the firewall. Pocket Responder seals each file with SHA-256 and
+  examines it on the Dell Pro Precision with GB10.
+
+  It only reads. Nothing on the computer is changed.
+
+type: CLIENT
+
+parameters:
+  - name: LogDirectory
+    description: Folder that holds the Windows event logs.
+    default: '%SystemRoot%\System32\winevt\Logs'
+  - name: Channels
+    description: Which event log files to copy.
+    type: regex
+    default: '(?i)^(Security|System|Application|Windows PowerShell|Directory Service|Microsoft-Windows-(Sysmon%4Operational|PowerShell%4Operational|TaskScheduler%4Operational|WinRM%4Operational|TerminalServices-LocalSessionManager%4Operational|TerminalServices-RemoteConnectionManager%4Operational|TerminalServices-RDPClient%4Operational|Windows Defender%4Operational|WMI-Activity%4Operational|Bits-Client%4Operational|SMBServer%4Security|Windows Firewall With Advanced Security%4Firewall))\.evtx$'
+
+sources:
+  - precondition: SELECT OS FROM info() WHERE OS = 'windows'
+    query: |
+      LET logs = SELECT OSPath, Name, Size, Mtime
+        FROM glob(globs="*.evtx", root=expand(path=LogDirectory), accessor="auto")
+        WHERE Name =~ Channels
+
+      SELECT Name, Size, Mtime, upload(file=OSPath, accessor="auto") AS Upload
+      FROM logs

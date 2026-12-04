@@ -1,0 +1,25 @@
+# Authorized scope for live mode: the Rosa's Bakery lab (docs/LAB.md). Only these computers can be examined.
+# Each one needs the Pocket Responder client (Velociraptor), built by scripts/live_setup.sh.
+# Use it with:  cp config/scope.live.yaml config/scope.yaml   (or set POCKET_SCOPE=config/scope.live.yaml)
+# WEB01, the Linux web store, is left out: this build collects Windows event logs only.
+mode: live
+timezone: UTC
+organization: "Rosa's Bakery"
+
+hosts:
+  CASHIER-PC:
+    label: "Maria's computer at the counter"
+    role: workstation
+    address: 192.168.0.11
+  FS01:
+    label: "the shared files server"
+    role: file server
+    address: 192.168.0.14
+  SQL01:
+    label: "the billing server"
+    role: database server
+    address: 192.168.0.18
+  DC01:
+    label: "the main server"
+    role: domain controller
+    address: 192.168.0.12

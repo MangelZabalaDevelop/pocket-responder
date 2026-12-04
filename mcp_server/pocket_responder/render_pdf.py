@@ -823,7 +823,7 @@ def build_pdf(d: dict, map_png: Path, out: Path) -> None:
     st.append(Spacer(1, 8))
     rows = [[P(x, "th") for x in ("Artifact", "Host", "Source", "Events", "Detections", "SHA-256", "Collected (UTC)")]]
     for art in d["artifacts"]:
-        rows.append([P(E(art["id"]), "tcell"), P(E(art["host"]), "tcell"), P(E(art["package"]), "tcell"),
+        rows.append([P(E(art["id"]), "tcell"), P(E(art["host"]), "tcell"), P(E(art.get("label") or art["package"]), "tcell"),
                      P(f'{art.get("events", 0):,}', "tcell"), P(f'{art.get("detections", 0):,}', "tcell"),
                      P(E(art["sha256"]), "mono"), P(E(art["collected_at"].replace("T", " ")[:19]), "tcell")])
     st.append(_table(rows, [0.6 * inch, 0.8 * inch, 0.6 * inch, 0.62 * inch, 0.78 * inch, 2.5 * inch,

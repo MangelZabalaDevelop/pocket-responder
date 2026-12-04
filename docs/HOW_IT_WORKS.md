@@ -16,9 +16,9 @@ The model decides what to look at and what it means. The server decides what is 
 | Tool | Kind | What it does |
 |---|---|---|
 | `case_open` | write | Opens a case from the owner's own words, creates the vault and journal, opens the War Room |
-| `hosts_list` | read | Machines in the authorized scope, with human names ("the front-office computer") |
-| `access_authorize` | write | Live mode only: asks the owner for one-time admin access through a secure form (MCP elicitation). The password never reaches the model |
-| `evidence_collect` | write | Seals one machine's event logs in the vault (read-only, SHA-256), runs Hayabusa's Sigma rules, loads events and detections into DuckDB |
+| `hosts_list` | read | Machines in the authorized scope, with human names ("the front-office computer"). In live mode, also whether each one's client is connected |
+| `access_authorize` | write | Live mode only: asks the owner's permission for one computer through a form in the chat (MCP elicitation). No password is ever asked |
+| `evidence_collect` | write | Seals one machine's event logs in the vault (read-only, SHA-256), runs Hayabusa's Sigma rules, loads events and detections into DuckDB. In live mode the logs come from the computer's Velociraptor client, and each file is checked against the fingerprint taken on the computer |
 | `detections_summary` | read | Detections grouped by rule, highest severity first, with sample evidence IDs |
 | `events_query` | read | One read-only `SELECT` over the evidence tables. Anything else is rejected |
 | `evidence_get` | read | The full record behind up to 5 evidence IDs |
