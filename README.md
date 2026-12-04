@@ -166,7 +166,9 @@ Why that matters when the problem is a break-in:
 > Set all three to **Never allow** to close those paths for the whole investigation.
 
 Pocket Responder itself uses the network only once, in `install.sh`, to download Python packages, the Hayabusa
-detection engine and the public recorded attack used by the demo.
+detection engine and the public recorded attack used by the demo. In
+[live mode](#live-mode-what-to-install-and-how-to-give-access) it will also use the local network, only to reach the
+computers on the owner's list.
 
 ## Local inference, measured
 
@@ -268,14 +270,46 @@ Every guard is exercised by the self-test (`tests/smoke_client.py`, 19 checks, n
 ## Safety and scope
 
 Pocket Responder is a **defensive** tool. It contains no attack tools, no exploits and no code that changes a computer.
+It was built and tested only in controlled labs, never on a real business.
 
 - **Replay mode (default, what this repo demos).** The investigation runs on the public
   [OTRF Security-Datasets](https://github.com/OTRF/Security-Datasets) recording of the MITRE ATT&CK Evaluations
   APT29 scenario: real Windows logs of an emulated intrusion, captured in a lab. No live system is touched.
+- **The Rosa's Bakery lab.** For live mode we built Rosa's business as five virtual machines on VMware, with
+  fictional people and fake data ([next section](#rosas-bakery-a-controlled-lab)).
 - **Scope file.** Only the machines listed in [`config/scope.yaml`](config/scope.yaml) can be examined.
-- **Live mode (roadmap).** Collecting from real computers through Velociraptor needs the owner's one-time
-  authorization through a secure form, and the password goes to the `responder` server, never to the model or the
-  chat. The form is wired (`access_authorize`), live collection is switched off in this build.
+- **Live mode (being wired).** Collecting from real computers will need a client on each one and the owner's
+  one-time access through a secure form. The password goes to the `responder` server, never to the model or the chat
+  ([what it needs](#live-mode-what-to-install-and-how-to-give-access)).
+
+## Rosa's Bakery, a controlled lab
+
+Rosa and her bakery are fictional, so we built her office: a Windows domain with a file server, a billing database
+and an online store, on the same network as the GB10. It gives Pocket Responder a business network that behaves like
+a real one, with nobody's real computers at risk.
+
+<p align="center">
+  <img src="docs/img/lab_network.png" alt="Rosa's Bakery lab: DC01, CASHIER-PC, FS01, SQL01 and WEB01 on a VMware host, connected over the lab LAN to the router and to the Dell Pro Precision with GB10 that runs Pocket Responder" width="100%">
+</p>
+
+- **We own every machine.** Five virtual machines on one VMware Workstation host (Intel Core i9-14900K, 128 GB RAM),
+  bridged onto the lab network next to the GB10.
+- **Its people and data are invented.** The domain accounts belong to fictional people, and the 400 documents,
+  6,000 invoices and 1,502 web orders were generated with Faker. Scheduled tasks play Maria's workday, so the logs look like a
+  business at work.
+- **It logs like a well-run office.** Sysmon, full command lines, logons and PowerShell script blocks on every
+  Windows machine, Kerberos on the domain controller, file-share access on the servers and auditd on the web store,
+  all checked machine by machine when the lab was finished.
+- **It has the weak spots of a real small business, on purpose.** The owner's account is a domain admin, and three
+  computers share one local administrator password.
+- **It is not exposed.** Nothing is reachable from the internet, remote administration answers only the GB10, the
+  lab machines and the VMware host, and no attack tools are installed.
+
+**What ran where.** The investigation behind the samples, screenshots and numbers in this README is replay mode: the
+recorded APT29 emulation, whose four computers Pocket Responder presents to Rosa as hers (SCRANTON is "the
+front-office computer"). The Rosa's Bakery lab is where live mode is being connected. Its attack scenario will run
+only on these machines, and this repository will publish the resulting evidence, never attack tools. Full
+description: [docs/LAB.md](docs/LAB.md).
 
 ## Quick start
 
@@ -331,6 +365,62 @@ and speculative decoding.
 Want to see the War Room without running a case? While a case is open,
 `cd mcp_server && ../.venv/bin/python ../tests/warroom_demo.py` feeds it a scripted crew conversation.
 
+## Live mode: what to install and how to give access
+
+> [!NOTE]
+> Live mode is being wired against the [Rosa's Bakery lab](#rosas-bakery-a-controlled-lab). The scope file and the
+> access form are already in the code, and asking for a live collection answers "not enabled in this build yet".
+> The demo above runs in replay mode and needs nothing installed on any computer.
+
+Pocket Responder does not scan networks or break into computers. It will reach a computer only when three things are
+true: the computer is on the owner's list, it runs the collection client, and the owner has given access.
+
+| Where | What gets installed | What it does |
+|---|---|---|
+| The Dell Pro Precision with GB10 | Pocket Responder and a [Velociraptor](https://docs.velociraptor.app/) server | Runs the crew, receives the evidence and keeps it sealed |
+| Every computer that should be reachable | The Velociraptor client, a small open-source Windows service | Copies event logs and the other fixed evidence packages, read-only, and talks only to the GB10 |
+| The router and the internet | Nothing | No ports to open, nothing to upload |
+
+**1. List the computers.** Set `mode: live` in [`config/scope.yaml`](config/scope.yaml) and add each computer with
+the name the owner knows it by and its address. Pocket Responder refuses any computer that is not on the list.
+
+```yaml
+mode: live
+organization: "Rosa's Bakery"
+hosts:
+  CASHIER-PC:
+    label: "the front-office computer"
+    role: workstation
+    address: 192.168.0.11
+  FS01:
+    label: "the shared-folders computer"
+    role: file server
+    address: 192.168.0.14
+```
+
+**2. Install the client on each of them.** There will be two ways, both limited to the computers on the list:
+
+- Whoever looks after the computers installs it once, with an installer that Pocket Responder will build with the
+  GB10's address and certificate. One Group Policy can install it on every domain computer at once.
+- Or Pocket Responder will install it itself over Windows remote administration, with the access Rosa gives in
+  step 3. In the lab, a Group Policy opens those ports to the GB10 alone.
+
+Each client then connects to the GB10 on a single port and to nothing else.
+
+**3. Give access once.** When the crew needs a computer, Perplexity will show Rosa a form:
+
+> *Pocket Responder needs one-time administrator access to the front-office computer (CASHIER-PC) to collect
+> evidence. Nothing will be changed on that machine.*
+
+She types an administrator account and its password there. The form is an MCP elicitation sent by
+`access_authorize`, so the answer goes to the `responder` server, not to the model. The server keeps the password in
+memory only: it never returns it to the model and never writes it to disk. The case journal records which account
+gave access and when, never the password, and the password is gone when the server stops.
+
+**4. Stay in charge.** Perplexity's approvals, per server and per tool, decide which calls need a click. Collection
+only reads, containment is always a proposal that waits for Rosa's yes, and when the case closes Pocket Responder will
+remove the clients it installed.
+
 ## Repository layout
 
 ```
@@ -351,12 +441,13 @@ pocket-responder/
 ├── scripts/                    plugin builder, local model stats (inference_stats.py)
 ├── tests/                      self-test, War Room demo feed, headless War Room capture, agent loop
 ├── samples/                    a real run: PDF report, story map, screenshots
-└── docs/                       how it works, images
+└── docs/                       how it works, the Rosa's Bakery lab (LAB.md), images
 ```
 
 ## Roadmap
 
-- **Live mode:** collect from the owner's real computers through Velociraptor, after one-time authorization.
+- **Live mode:** finish collection through Velociraptor and run the crew on the
+  [Rosa's Bakery lab](#rosas-bakery-a-controlled-lab) ([what it needs](#live-mode-what-to-install-and-how-to-give-access)).
 - **Voice:** Rosa speaks instead of typing, with an on-device speech model.
 - **Her language:** answers and reports in Spanish and other languages.
 
