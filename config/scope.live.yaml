@@ -1,14 +1,14 @@
-# Authorized scope for live mode: the Rosa's Bakery lab (docs/LAB.md). Only these computers can be examined.
+# Authorized scope for live mode: the test lab (docs/LAB.md). Only these computers can be examined.
 # Each one needs the Pocket Responder client (Velociraptor), built by scripts/live_setup.sh.
 # Use it with:  cp config/scope.live.yaml config/scope.yaml   (or set POCKET_SCOPE=config/scope.live.yaml)
 # WEB01, the Linux web store, is left out: this build collects Windows event logs only.
 mode: live
 timezone: UTC
-organization: "Rosa's Bakery"
+organization: "Ruta"
 
 hosts:
   CASHIER-PC:
-    label: "Maria's computer at the counter"
+    label: "Maria's computer at the front desk"
     role: workstation
     address: 192.168.0.11
   FS01:

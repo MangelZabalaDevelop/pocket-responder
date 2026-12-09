@@ -44,7 +44,7 @@ async def main() -> int:
     ok = True
     async with Client(params, read_timeout_seconds=3600, elicitation_callback=allow) as cl:
         call = lambda name, args={}: cl.call_tool(name, args)  # noqa: E731
-        r = data(await call("case_open", {"story": "Live-mode check of the Rosa's Bakery lab."}))
+        r = data(await call("case_open", {"story": "Live-mode check of the test lab."}))
         print("case:", r.get("case_id"), "mode:", r.get("mode"))
         r = data(await call("hosts_list"))
         for h in r.get("hosts", []):

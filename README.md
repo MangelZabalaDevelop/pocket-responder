@@ -17,53 +17,65 @@
 > Perplexity, and none of them endorse or support it. Product names and logos belong to their owners and are used
 > only to say what this project runs on.
 
-## Meet Rosa
+## Meet Maya
 
-Rosa owns a small bakery. Last night a black window flashed on the front-office computer, then everything got slow.
-She is scared someone got in. She cannot afford a security company, she does not know what an IP address is, and
-she will not install anything. She can only describe what she saw.
+Maya is around thirty. Three years ago she and two friends started **Ruta** at a kitchen table: an app that lets
+corner shops deliver, just like the big chains. It worked. Two thousand shops, twelve people, a real office. They
+moved fast, and security could wait.
 
-So she tells the Dell workstation in the back office, in her own words:
+Then one night a black window flashed on the support laptop, and nobody noticed. That is how ransomware begins:
+someone slips in, steals the passwords and quietly copies the files. Then comes the lock. Code, customers, orders and
+payroll, all encrypted, and a note: pay, or never see them again. Ruta went dark, the shops left, and a few months
+later it closed. A company like Ruta has no security team and cannot pay for one.
 
-> *"Hi, this is Rosa from Rosa's Bakery. Something is wrong with our office computers. Last night a black window
-> flashed on the front-office computer, then it got really slow, and now I am scared someone got in. I do not know
-> anything about computers. Can you find out what happened and tell me what to do?"*
+Now rewind to the same night. This time there is a Dell Pro Precision with GB10 on Maya's desk. Maya does not read
+event logs and she will not install anything. She just tells Perplexity what she saw, in her own words:
+
+> *"Hi, this is Maya from Ruta. Last night a black window flashed on the support laptop, and now it is really slow.
+> I am scared someone got in. Can you find out what happened and tell me what to do?"*
 
 **Pocket Responder does the rest on its own.** A Lead Investigator opens a case, seals the evidence of every computer,
-calls in five specialists, and 30 minutes later Rosa has a plain answer, a colourful PDF report, a picture of the
-attack and three decisions that only she can make. Perplexity Portable Computer ran the crew, a 27B model on the
-workstation's own GPU did all the thinking, and nothing left the building.
+calls in five specialists, and 30 minutes later Maya has a plain answer, a colourful PDF report, a picture of the
+attack and three decisions that only she can make. The crew shows how the intruder got in, which passwords they took,
+that data was leaving the network, and that nothing has been encrypted. Perplexity Portable Computer ran the crew, a
+27B model on the workstation's own GPU did all the thinking, and nothing left the building. This time, Ruta stays
+open.
+
+Maya and Ruta are fictional. The attack the crew investigates is real: a public recording of an emulated intrusion
+([what ran where](#safety-and-scope)).
 
 <p align="center">
   <img src="docs/img/war_room.gif" alt="The War Room: agents walk in, work at their desks, bring findings to the Lead and take a coffee break when done" width="90%">
   <br><sub><b>The War Room.</b> The crew walks in when called, works at their desks, runs to the Lead with every finding and takes a coffee break when their part is done.</sub>
 </p>
 
-## What Rosa sees
+## What Maya sees
 
-The War Room docks itself as a panel next to the Perplexity chat. Rosa reads the answer on the left and watches her
+The War Room docks itself as a panel next to the Perplexity chat. Maya reads the answer on the left and watches her
 team work on the right: who is on it, what they just found, which stage of the attack is confirmed.
 
 <p align="center">
-  <img src="docs/img/perplexity_with_war_room.png" alt="Perplexity chat with the final answer on the left, the War Room panel on the right" width="100%">
-  <br><sub>Run 8, the end of a real investigation: the answer credits the team, nothing was changed without Rosa's yes, and the crew is on break.</sub>
+  <img src="docs/img/perplexity_with_war_room.png" alt="Perplexity chat with Maya's final answer on the left, the War Room panel on the right" width="100%">
+  <br><sub>Run 10, the end of a real investigation: three decisions wait for Maya's yes, the answer credits the team, the session used 0.00 cloud credits and the crew is on break.</sub>
 </p>
 
 What she gets at the end:
 
 | Deliverable | For whom | What it is |
 |---|---|---|
-| **The answer in the chat** | Rosa | What happened, what is at risk and the decisions waiting for her, in everyday words |
-| **PDF incident report** (8 to 10 pages) | Rosa, her IT person, insurer, police | Part A in plain language, Part B technical appendix with every step tied to sealed evidence |
-| **Story map** | Rosa | The attack on one picture, in 5 stages: initial access, enumeration, extraction, exfiltration, encryption |
+| **The answer in the chat** | Maya | What happened, what is at risk and the decisions waiting for her, in everyday words |
+| **PDF incident report** (8 to 10 pages) | Maya, her IT provider, insurer, police | Part A in plain language, Part B technical appendix with every step tied to sealed evidence |
+| **Story map** | Maya | The attack on one picture, in 5 stages: initial access, enumeration, extraction, exfiltration, encryption |
 | **Sealed evidence package** | Insurer, police | ZIP of the evidence vault with `SHA256SUMS` and a hash-chained journal of every action |
 
 <p align="center">
   <img src="docs/img/report_pages.png" alt="First four pages of the PDF incident report" width="100%">
+  <br><sub>The first four pages of the report from run 7, recorded on the same replayed attack before the story moved to Ruta, so its header still names the earlier fictional business.</sub>
 </p>
 
 <p align="center">
-  <img src="docs/img/story_map.png" alt="Story map: the attack in 5 stages" width="85%">
+  <img src="docs/img/story_map.png" alt="Story map for Ruta: the attack in 5 stages, 4 of them confirmed by evidence" width="85%">
+  <br><sub>Run 10, Maya's case: 4 of the 5 stages confirmed by evidence, no encryption seen.</sub>
 </p>
 
 ## Why this matters
@@ -83,7 +95,7 @@ response team that:
 
 Three pieces, each doing the part it is best at:
 
-- **Perplexity Portable Computer runs the crew:** the chat Rosa talks to, the agents, their skills and their tools.
+- **Perplexity Portable Computer runs the crew:** the chat Maya talks to, the agents, their skills and their tools.
 - **PPLX 27B does the thinking:** big enough to investigate with 14 tools over long contexts, small enough to run
   four agents at once.
 - **The Dell Pro Precision with GB10 holds all of it in one memory:** the model, four agent contexts and 196,081
@@ -97,7 +109,7 @@ own (333 lines of instructions), the humanizer skill and one MCP server (about 2
 
 | What a response team needs | What Portable Computer provides | How Pocket Responder uses it |
 |---|---|---|
-| A way for the owner to ask | The desktop chat, in Local mode | Rosa writes what she saw in her own words. The answer and the files come back in the same chat |
+| A way for the owner to ask | The desktop chat, in Local mode | Maya writes what she saw in her own words. The answer and the files come back in the same chat |
 | A brain that stays in the building | On-device models served by vLLM, chosen in **Settings > Local Inference** | PPLX 27B runs on the GB10's GPU |
 | A team, not one bot | Subagents (`spawn_subagent`) that run in parallel | A Lead and five specialists, in two waves |
 | Know-how written down | Skills, packaged as a plugin | One skill per role, the case procedure and the humanizer writing rules |
@@ -121,19 +133,19 @@ separate graphics card. This is how that memory is split during an investigation
                                      the War Room and the desktop
 ```
 
-Why this size fits, with numbers from run 8:
+Why this size fits, with numbers from run 10:
 
 - **Room for the whole crew.** Portable Computer serves up to four requests at once, each with up to 256K tokens of
   context. Four full contexts need about 1 million tokens of cache and the GB10 holds 4.9 million, so the Lead and
-  three specialists think in parallel and nobody waits for memory: 0 preemptions in 149 model calls.
-- **Long memory is cheap.** Every agent re-reads its whole conversation on every turn: 8.8 million prompt tokens in
-  run 8, about 59,000 per call. Prefix caching served 94% of them from memory, so only about 490,000 tokens had to be
-  computed.
+  three specialists think in parallel and nobody waits for memory: 0 preemptions in 124 model calls.
+- **Long memory is cheap.** Every agent re-reads its whole conversation on every turn: 5.99 million prompt tokens in
+  run 10, about 48,000 per call. Prefix caching served 93% of them from memory, so only about 443,000 tokens had to
+  be computed.
 - **Fast enough on one chip.** Writing text is limited by memory speed, because each new token reads all of the
   model's weights. Portable Computer adds speculative decoding: a small draft model proposes 7 tokens and PPLX 27B
-  checks them in one pass. In run 8 that gave 3.7 tokens per pass instead of 1.
+  checks them in one pass. In run 10 that gave 3.8 tokens per pass instead of 1.
 - **Smart enough for the job.** Portable Computer describes PPLX 27B as optimized for local and hybrid agentic tasks
-  and recommends it for this machine. It follows 333 lines of skills, drives 14 tools and keeps a 59,000-token
+  and recommends it for this machine. It follows 333 lines of skills, drives 14 tools and keeps a 48,000-token
   investigation together. Where a model this size still slips, the server's guards catch it
   ([Built to be trusted](#built-to-be-trusted)).
 
@@ -157,8 +169,8 @@ Why that matters when the problem is a break-in:
    and payroll paths. Uploading them to find out whether you were breached can turn into a second breach.
 2. **Chain of custody.** Evidence that never left the machine, sealed with SHA-256 and logged in a hash-chained
    journal, is easier to defend in front of an insurer or the police.
-3. **No meter running.** Run 8 pushed 8.8 million prompt tokens through the model. On the GB10 that costs
-   electricity, not credits: 0 cloud credits were used.
+3. **No meter running.** Run 10 pushed 5.99 million prompt tokens through the model. On the GB10 that costs
+   electricity, not credits: Perplexity reported 0.00 cloud credits for the session.
 4. **The owner stays in control.** Nothing on any computer changes without her yes, and nothing leaves the
    workstation unless she allows it.
 
@@ -175,43 +187,41 @@ from the computers on the owner's list to the GB10.
 
 ## Local inference, measured
 
-The model rows come from the model server's own counters, read with
-[`scripts/inference_stats.py`](scripts/inference_stats.py) right after run 8 (the server had started 7 minutes before
-the run).
+The model rows come from the model server's own counters, the same ones
+[`scripts/inference_stats.py`](scripts/inference_stats.py) reads. The server was already running before run 10, so
+they were saved right before and right after the run, and the numbers below are the difference.
 
-| Measured on a Dell Pro Precision with GB10 | Run 8, 2026-12-03 |
+| Measured on a Dell Pro Precision with GB10 | Run 10, 2026-12-08 (Maya's case) |
 |---|---|
 | Model | PPLX 27B (27.6 GB), served by Portable Computer with vLLM: 256K context, up to 4 requests at once |
 | Agents | 6 (Lead + 5 specialists), in waves so that at most 4 generate at the same time |
-| Model calls | 149, none failed, about 59,000 tokens of context per call |
-| Prompt tokens | 8.85 million, 94% served from the prefix cache |
-| Generated tokens | 40,288, at 3.7 tokens per model pass thanks to speculative decoding |
+| Model calls | 124, none failed, about 48,000 tokens of context per call |
+| Prompt tokens | 5.99 million, 93% served from the prefix cache |
+| Generated tokens | 44,246, at 3.8 tokens per model pass thanks to speculative decoding |
 | Memory | 65% of the 128 GB for the model and its cache (4.9 million tokens, FP8), 0 preemptions |
 | Evidence processed | 196,081 Windows events from 4 computers, 43,971 Sigma detections |
-| Result | 12 confirmed attack steps, 7 indicators, 3 decisions for the owner, 8-page PDF |
-| Time | about 30 minutes, start to sealed report |
-| Cloud credits used | **0** |
+| Result | 16 confirmed attack steps, 6 indicators, 3 decisions for the owner, 9-page PDF |
+| Time | about 30 minutes (29 min 42 s in Perplexity), start to sealed report |
+| Cloud credits used | **0.00** (as reported by Perplexity for the session) |
 | Data sent off the device during the investigation | **none** (no `perplexity_ask`, no web search, no outside model) |
 
 ```
-$ python3 scripts/inference_stats.py
-On-device model server at http://127.0.0.1:18080/metrics  (counters since it started)
-  ...
-  model calls............. 149 (0 failed)
-  prompt tokens........... 8,848,566 (94% served from the prefix cache)
-  average context......... 59,386 tokens per call
-  generated tokens........ 40,288
-  speculative decoding.... 3.7 tokens per model pass (38% of drafted tokens accepted)
+Run 10: model server counters after the run minus before it (fields as printed by scripts/inference_stats.py)
+  model calls............. 124 (0 failed)
+  prompt tokens........... 5,985,568 (93% served from the prefix cache)
+  average context......... 48,271 tokens per call
+  generated tokens........ 44,246
+  speculative decoding.... 3.8 tokens per model pass (41% of drafted tokens accepted)
   cache................... room for 4,912,128 tokens (fp8_e4m3), 65% of memory reserved
   preemptions............. 0 (requests paused for lack of memory)
-  latency................. 5.3 s to first token, 24.7 s per call on average
+  latency................. 5.3 s to first token, 26.7 s per call on average
 ```
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    Rosa(["Rosa<br/>describes what she saw"]) --> PPC
+    Maya(["Maya<br/>describes what she saw"]) --> PPC
 
     subgraph GB10["Dell Pro Precision with NVIDIA GB10 · everything below runs on-device"]
         direction LR
@@ -229,15 +239,15 @@ flowchart LR
     Logs["Windows event logs<br/>(recorded APT29 attack)"] --> BB
 ```
 
-1. **Triage (Lead alone).** `case_open` turns Rosa's words into a case, `evidence_collect` seals the logs of every
+1. **Triage (Lead alone).** `case_open` turns Maya's words into a case, `evidence_collect` seals the logs of every
    computer in scope, runs Hayabusa's Sigma rules and loads everything into DuckDB.
 2. **Wave 1, investigation (3 specialists in parallel).** The Log Analyst rebuilds the timeline, the Reverse Engineer
    decodes hidden PowerShell and disguised files, Threat Intel maps each step to MITRE ATT&CK and pulls indicators.
 3. **Merge (Lead).** The Lead checks conflicting reports against the evidence and is the only one who records
    findings, indicators and containment proposals.
 4. **Wave 2, communication (2 specialists).** The Visual Designer writes the plain titles of the story map, the
-   Executive Writer drafts the answer for Rosa with the `humanizer` rules.
-5. **Close.** `report_generate` builds the PDF, the story map and the sealed package, and the Lead answers Rosa.
+   Executive Writer drafts the answer for Maya with the `humanizer` rules.
+5. **Close.** `report_generate` builds the PDF, the story map and the sealed package, and the Lead answers Maya.
 
 More detail, including the full tool catalog: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
 
@@ -280,28 +290,30 @@ It was built and tested only in controlled labs, never on a real business.
 - **Replay mode (default, what this repo demos).** The investigation runs on the public
   [OTRF Security-Datasets](https://github.com/OTRF/Security-Datasets) recording of the MITRE ATT&CK Evaluations
   APT29 scenario: real Windows logs of an emulated intrusion, captured in a lab. No live system is touched.
-- **The Rosa's Bakery lab.** For live mode we built Rosa's business as five virtual machines on VMware, with
-  fictional people and fake data ([next section](#rosas-bakery-a-controlled-lab)).
+- **The test lab.** For live mode we built a small business's office as five virtual machines on VMware, with
+  fictional people and fake data ([next section](#the-test-lab)).
 - **Scope file.** Only the machines listed in [`config/scope.yaml`](config/scope.yaml) can be examined.
 - **Live mode.** Pocket Responder collects only from computers on the owner's list that run its client, and only
   after the owner says yes in a form in the chat. It never asks for a password, and it only reads
   ([what it needs](#live-mode-what-to-install-and-how-to-give-access)).
 
-## Rosa's Bakery, a controlled lab
+## The test lab
 
-Rosa and her bakery are fictional, so we built her office: a Windows domain with a file server, a billing database
-and an online store, on the same network as the GB10. It gives Pocket Responder a business network that behaves like
-a real one, with nobody's real computers at risk.
+Live mode needs real computers to collect from, and nobody's real business should be the test. So we built a
+pretend small-business office: a Windows domain with a file server, a billing database and an online store, on the
+same network as the GB10. It gives Pocket Responder a business network that behaves like a real one, with nobody's
+real computers at risk. We set it up for the first draft of this project's story, a bakery, so its machine names,
+accounts and fake data are a bakery's ([docs/LAB.md](docs/LAB.md)).
 
 <p align="center">
-  <img src="docs/img/lab_simple.png" alt="Rosa's Bakery test network: the counter PC, shared files, billing and main server on Windows, the online store on Linux, the router, and the Dell Pro Precision with GB10 running Pocket Responder" width="100%">
+  <img src="docs/img/lab_simple.png" alt="Test lab network, a pretend bakery office: the counter PC, shared files, billing and main server on Windows, the online store on Linux, the router, and the Dell Pro Precision with GB10 running Pocket Responder" width="100%">
 </p>
 
 - **We own every machine.** Five virtual machines on one VMware Workstation host (Intel Core i9-14900K, 128 GB RAM),
   bridged onto the lab network next to the GB10.
 - **Its people and data are invented.** The domain accounts belong to fictional people, and the 400 documents,
-  6,000 invoices and 1,502 web orders were generated with Faker. Scheduled tasks play Maria's workday, so the logs look like a
-  business at work.
+  6,000 invoices and 1,502 web orders were generated with Faker. Scheduled tasks play an employee's workday, so the
+  logs look like a business at work.
 - **It logs like a well-run office.** Sysmon, full command lines, logons and PowerShell script blocks on every
   Windows machine, Kerberos on the domain controller, file-share access on the servers and auditd on the web store,
   all checked machine by machine when the lab was finished.
@@ -311,10 +323,10 @@ a real one, with nobody's real computers at risk.
   lab machines and the VMware host, and no attack tools are installed.
 
 **What ran where.** The investigation behind the samples, screenshots and numbers in this README is replay mode: the
-recorded APT29 emulation, whose four computers Pocket Responder presents to Rosa as hers (SCRANTON is "the
-front-office computer"). Live mode is connected to this lab: Pocket Responder collects the event logs of its four
-Windows computers (61 files and about 396,000 events in about 90 seconds, every fingerprint matching the one taken on
-the computer). The lab has no intrusion yet, so those logs only show it being built. Its attack scenario will run only
+recorded APT29 emulation, whose four computers Pocket Responder presents to Maya as Ruta's (SCRANTON is "the
+support laptop", NASHUA "the developers' computer"). Live mode is connected to this lab: Pocket Responder collects
+the event logs of its four Windows computers (61 files and about 396,000 events in about 90 seconds, every
+fingerprint matching the one taken on the computer). The lab has no intrusion yet, so those logs only show it being built. Its attack scenario will run only
 on these machines, and this repository will publish the resulting evidence, never attack tools. Full description,
 with the technical network map: [docs/LAB.md](docs/LAB.md).
 
@@ -337,7 +349,7 @@ copies the 8 skills into Perplexity and finishes with the self-test:
 ```
 ==> 6/6  Self-test (no AI model needed): replay the attack through every tool
   PASS  server exposes 14 tools
-  PASS  evidence_collect seals and scans the front-office computer (11s)
+  PASS  evidence_collect seals and scans the support laptop (11s)
   PASS  a 'files were sent out' claim without network proof is rejected
   ...
 19/19 checks passed in 13s
@@ -356,16 +368,17 @@ Then, once, in the Perplexity app:
 Start a new **Computer** task, pick the local model (**PPLX 27B**) and paste:
 
 ```text
-Hi, this is Rosa from Rosa's Bakery. Something is wrong with our office computers. Last night a black window
-flashed on the front-office computer, then it got really slow, and now I am scared someone got in. I do not know
-anything about computers. Can you find out what happened and tell me what to do?
+Hi, this is Maya from Ruta. Last night a black window flashed on the support laptop, and now it is really slow.
+I am scared someone got in. Can you find out what happened and tell me what to do?
 ```
 
 For a strictly on-device run, first set the three switches in **Settings > Local Inference** to **Never allow**
 ([why](#everything-stays-on-the-desk)).
 
 The War Room opens and docks on the right within seconds. The case files (PDF, story map, evidence package) land in
-`cases/CASE-<date>-<time>/reports/`. A finished example (run 7: PDF, story map, owner report) is in [`samples/`](samples).
+`cases/CASE-<date>-<time>/reports/`. A finished example from run 7 (PDF, story map, owner report) is in
+[`samples/`](samples). It was recorded on the same replayed attack before the story moved to Ruta, so its labels and
+header still belong to the earlier fictional business.
 Right after the run, `python3 scripts/inference_stats.py` shows what the local model did: calls, tokens, cache hits
 and speculative decoding.
 
@@ -375,7 +388,7 @@ Want to see the War Room without running a case? While a case is open,
 ## Live mode: what to install and how to give access
 
 > [!NOTE]
-> Live mode is connected to the [Rosa's Bakery lab](#rosas-bakery-a-controlled-lab): Pocket Responder collects and
+> Live mode is connected to the [test lab](#the-test-lab): Pocket Responder collects and
 > seals the event logs of its four Windows computers. The demo above runs in replay mode and needs nothing installed
 > on any computer.
 
@@ -417,10 +430,10 @@ Responder refuses any computer that is not on the list.
 
 ```yaml
 mode: live
-organization: "Rosa's Bakery"
+organization: "Ruta"
 hosts:
   CASHIER-PC:
-    label: "Maria's computer at the counter"
+    label: "Maria's computer at the front desk"
     role: workstation
     address: 192.168.0.11
   FS01:
@@ -429,10 +442,10 @@ hosts:
     address: 192.168.0.14
 ```
 
-**4. Rosa says yes, one computer at a time.** `hosts_list` shows which clients are connected. Before copying
-anything, `access_authorize` shows Rosa a form in the chat:
+**4. Maya says yes, one computer at a time.** `hosts_list` shows which clients are connected. Before copying
+anything, `access_authorize` shows Maya a form in the chat:
 
-> *Pocket Responder would like to copy the event logs of Maria's computer at the counter (CASHIER-PC) to look for
+> *Pocket Responder would like to copy the event logs of Maria's computer at the front desk (CASHIER-PC) to look for
 > signs of the break-in. It only reads. Nothing on that computer is changed, and the copy stays on this device.*
 
 The form is an MCP elicitation, so her answer goes straight to the `responder` server, and the case journal records
@@ -446,7 +459,7 @@ check that they match. Then it reads the logs with Velociraptor's own parser and
 From there the investigation works exactly as in replay mode.
 
 **6. Stay in charge.** Perplexity's approvals, per server and per tool, decide which calls need a click. Collection
-only reads, containment is always a proposal that waits for Rosa's yes, and the clients stay under the control of
+only reads, containment is always a proposal that waits for Maya's yes, and the clients stay under the control of
 whoever installed them (`msiexec /x` removes them).
 
 `tests/live_client.py` runs this whole path against the lab without an AI model: it lists the computers, answers the
@@ -474,14 +487,14 @@ pocket-responder/
 ├── scripts/                    live-mode setup, plugin builder, local model stats (inference_stats.py)
 ├── tests/                      self-test, live-mode check, War Room demo feed, headless War Room capture, agent loop
 ├── samples/                    a real run: PDF report, story map, screenshots
-└── docs/                       how it works, the Rosa's Bakery lab (LAB.md), images
+└── docs/                       how it works, the test lab (LAB.md), images
 ```
 
 ## Roadmap
 
-- **Live mode, next:** run the crew on an intrusion emulated in the [Rosa's Bakery lab](#rosas-bakery-a-controlled-lab),
+- **Live mode, next:** run the crew on an intrusion emulated in the [test lab](#the-test-lab),
   and collect more than event logs (persistence, running programs, network connections).
-- **Voice:** Rosa speaks instead of typing, with an on-device speech model.
+- **Voice:** Maya speaks instead of typing, with an on-device speech model.
 - **Her language:** answers and reports in Spanish and other languages.
 
 ## Credits

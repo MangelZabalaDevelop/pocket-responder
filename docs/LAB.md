@@ -1,10 +1,16 @@
-# The Rosa's Bakery lab
+# The test lab
 
-Rosa's Bakery does not exist. We built its office network as five virtual machines so that Pocket Responder can be
-tested on a business network that behaves like a real one, without touching anybody's real computers. Every person,
-file, invoice and order in it is fake.
+We built a pretend small-business office as five virtual machines so that Pocket Responder can be tested on a
+business network that behaves like a real one, without touching anybody's real computers. Every person, file,
+invoice and order in it is fake.
 
-![Rosa's Bakery lab: five virtual machines on a VMware host, the router and the Dell Pro Precision with GB10 on the lab network](img/lab_network.png)
+The lab was set up for the first draft of this project's story, a bakery called Rosa's Bakery. The README's story
+now follows Maya and Ruta, but the lab kept its original setup, so the domain name, the accounts, the folders and the
+web store below still belong to that bakery. They are fixed in the machines, and changing them would mean rebuilding
+the lab. When Pocket Responder talks to the owner it uses the organization name and the computer labels in
+[`config/scope.live.yaml`](../config/scope.live.yaml), not these names.
+
+![Test lab: five virtual machines on a VMware host, the router and the Dell Pro Precision with GB10 on the lab network](img/lab_network.png)
 
 **Status, December 2026.** The lab is built and verified, and live mode is connected to it: the Pocket Responder
 client runs on the four Windows machines, and on December 4 one collection from each sealed 61 event log files (about
@@ -76,7 +82,7 @@ that their clocks agreed within 3 milliseconds.
 
 ## Weak spots, on purpose
 
-A lab with perfect security would teach nothing about a small business, so Rosa's Bakery has the usual gaps:
+A lab with perfect security would teach nothing about a small business, so the lab has the usual gaps:
 
 - The owner's everyday account is a domain admin.
 - The three Windows 11 machines share one local administrator account and password, because nobody set up LAPS.

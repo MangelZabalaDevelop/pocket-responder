@@ -62,14 +62,14 @@ def shot(tag=""):
     open(f"{OUT}/f{shot_n[0]:02d}{tag}.png", "wb").write(base64.b64decode(r["data"]))
 
 SCRIPT = [
-    ("lead", "working", "Case opened for Rosa's Bakery. Starting triage."),
+    ("lead", "working", "Case opened for Ruta. Starting triage."),
     (None, None, None),
     ("lead", "handoff", "Wave 1: Log Analyst on the timeline, Reverse Engineer on the files, Threat Intel on ATT&CK."),
-    ("log", "working", "Reading 131,119 events from the front-office computer."),
+    ("log", "working", "Reading 131,119 events from the support laptop."),
     ("reverse", "working", "Looking at the program that started from the Downloads folder."),
     ("intel", "working", "Mapping the critical detections to MITRE ATT&CK."),
     (None, None, None),
-    ("log", "found", "02:55 UTC: a file disguised with a reversed name ran on the front-office computer (E0000038)."),
+    ("log", "found", "02:55 UTC: a file disguised with a reversed name ran on the support laptop (E0000038)."),
     (None, None, None),
     ("reverse", "found", "The name hides .scr behind a right-to-left trick (E0000038)."),
     ("intel", "question", "Files were packed with rar. No upload seen yet. Lead, check outbound traffic?"),
@@ -78,13 +78,13 @@ SCRIPT = [
     ("reverse", "done", "3 suspicious files explained."),
     ("intel", "done", "5 indicators extracted."),
     (None, None, None),
-    ("lead", "handoff", "Wave 2: Visual Designer on the diagram, Executive Writer on the answer for Rosa."),
+    ("lead", "handoff", "Wave 2: Visual Designer on the diagram, Executive Writer on the answer for Maya."),
     ("designer", "working", "Writing short titles for the 5-stage diagram."),
-    ("writer", "working", "Drafting the answer for Rosa in plain words."),
+    ("writer", "working", "Drafting the answer for Maya in plain words."),
     (None, None, None),
     ("designer", "done", "Diagram checked. Nothing cut off."),
-    ("writer", "done", "Answer ready for Rosa."),
-    ("lead", "done", "Report sealed and shared with Rosa."),
+    ("writer", "done", "Answer ready for Maya."),
+    ("lead", "done", "Report sealed and shared with Maya."),
 ]
 for agent, kind, msg in SCRIPT:
     if agent: c.activity("crew_post", msg, agent, kind)

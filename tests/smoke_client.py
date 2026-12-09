@@ -57,7 +57,7 @@ async def main() -> int:
         t = time.time()
         r = data(await call("evidence_collect", {"host": "SCRANTON"}))
         check(r.get("events", 0) > 1000 and r.get("detections", 0) > 0 and len(r.get("sha256", "")) == 64,
-              f"evidence_collect seals and scans the front-office computer ({time.time() - t:.0f}s)",
+              f"evidence_collect seals and scans the support laptop ({time.time() - t:.0f}s)",
               {k: r.get(k) for k in ("events", "detections", "sha256")})
 
         s = data(await call("detections_summary", {"min_level": "high", "top": 5}))
@@ -83,10 +83,10 @@ async def main() -> int:
                                                    "plain_explanation": "Someone ran a hidden program — fast."}))
             check(r.get("rejected"), "owner text with AI-style dashes is rejected (humanizer rules)", r)
             r = data(await call("finding_record", {**base, "title": rule["rule"], "plain_title": "Hidden program ran",
-                                                   "plain_explanation": "Someone ran a hidden program on the front-office computer."}))
+                                                   "plain_explanation": "Someone ran a hidden program on the support laptop."}))
             check(r.get("recorded"), "finding_record accepts a step backed by real evidence", r)
             r = data(await call("finding_record", {**base, "title": rule["rule"] + " again", "plain_title": "Hidden program ran",
-                                                   "plain_explanation": "Someone ran a hidden program on the front-office computer."}))
+                                                   "plain_explanation": "Someone ran a hidden program on the support laptop."}))
             check(r.get("rejected"), "the same step cannot be recorded twice", r)
             r = data(await call("finding_record", {**base, "technique": "T1041", "title": "Data sent to the attacker",
                                                    "plain_title": "Files sent out",
@@ -100,7 +100,7 @@ async def main() -> int:
             check(r.get("recorded"), "ioc_record accepts an indicator found in the evidence", r)
 
         r = data(await call("containment_propose", {"action": "isolate_host", "target": "SCRANTON", "reason": "Active C2",
-                                                    "plain_reason": "Disconnect the front-office computer from the network for now."}))
+                                                    "plain_reason": "Disconnect the support laptop from the network for now."}))
         check("awaiting" in json.dumps(r), "containment is only proposed, it waits for the owner's approval", r)
         r = data(await call("crew_post", {"agent": "Log Analyst", "kind": "found", "message": "Self-test post."}))
         check("error" not in r, "crew_post reaches the War Room", r)

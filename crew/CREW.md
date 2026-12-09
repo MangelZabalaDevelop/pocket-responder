@@ -60,4 +60,4 @@ Perplexity's own subagent view is a plain list, so the team is shown in a second
 - [x] Role skills in `skill/ir-*`, installed in Perplexity and packaged as a plugin
 - [x] `crew_post` tool and agent attribution in the MCP server
 - [x] War Room pixel-art office, docked as a panel next to the Perplexity chat
-- [x] Full crew runs with Rosa's case (runs 7 and 8: 27 and 30 minutes, 12 steps, sealed PDF)
+- [x] Full crew runs on the replayed APT29 case (runs 7 and 8: 27 and 30 minutes, 12 steps; run 10, Maya's case: 30 minutes, 16 steps; sealed PDF each time)
