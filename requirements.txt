@@ -1,0 +1,5 @@
+# Python packages for the responder MCP server (installed into .venv by install.sh)
+mcp==2.3.0
+duckdb==2.0.1
+PyYAML==6.0.4
+# The PDF renderer runs with the system Python and uses the Ubuntu packages python3-reportlab and python3-cairo.

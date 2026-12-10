@@ -1,0 +1,12 @@
+flowchart LR
+  S1["1. INITIAL ACCESS<br/><b>Disguised program opened</b><br/>The support laptop, 02:55 UTC<br/><i>steps 1, 3</i>"]:::hit
+  S2["2. ENUMERATION<br/><b>Reached 1 more computer</b><br/>The developers' computer<br/><i>steps 10</i>"]:::hit
+  S3["3. EXTRACTION<br/><b>Saved passwords</b><br/>The support laptop and the developers' computer<br/><i>steps 8, 9, 11</i>"]:::hit
+  S4["4. EXFILTRATION<br/><b>Data sent outside</b><br/>The developers' computer<br/><i>steps 13</i>"]:::hit
+  S5["5. ENCRYPTION<br/><b>No encryption or damage seen</b>"]:::miss
+  S1 --> S2 --> S3 --> S4 --> S5
+  H["STAYED HIDDEN<br/>2. Higher control gained<br/>4. Password-copying tool placed<br/>5. Traces wiped on laptop<br/>6. Hidden program installed<br/>7. Start-up shortcut added<br/>12. Hidden helper service installed"]:::hide
+  S1 -.- H
+  classDef hit fill:#D7263D,color:#ffffff,stroke:#000000,stroke-width:2px
+  classDef miss fill:#F1F3F5,color:#868E96,stroke:#ADB5BD,stroke-dasharray:4 3
+  classDef hide fill:#000000,color:#76B900,stroke:#76B900

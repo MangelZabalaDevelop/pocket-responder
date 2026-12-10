@@ -1,0 +1,42 @@
+# Installs Pocket Responder exactly as the README says and runs its 19-check self-test (no AI model needed).
+# arm64 is the GB10's CPU architecture. The weekly run checks that the downloads the installer depends on
+# (Hayabusa, the recorded attack) still work.
+name: Install and self-test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Ubuntu 24.04, arm64 (like the GB10)
+            os: ubuntu-24.04-arm
+          - name: Ubuntu 24.04, x86-64
+            os: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ./install.sh (ends with the self-test)
+        run: ./install.sh
+
+      - name: Keep the report the self-test wrote
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: self-test-report-${{ matrix.os }}
+          path: cases/*/reports/
+          if-no-files-found: ignore
+          retention-days: 30

@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pocket Responder War Room</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#15171b">
+<style>
+  :root { --g:#76B900; --bg:#15171b; --panel:#1b1d21; --line:#313337; --txt:#e8e8e8; --mut:#8a9099;
+    --sans:"Inter","Liberation Sans","DejaVu Sans",sans-serif; --mono:"DejaVu Sans Mono","Liberation Mono",monospace; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--txt);
+    font-family:var(--mono); overflow:hidden; }
+  header { height:58px; display:flex; align-items:center; gap:18px; padding:0 18px;
+    border-bottom:4px solid var(--g); background:#000; }
+  .logo { font-weight:800; font-size:20px; letter-spacing:2px; }
+  .logo b { color:var(--g); }
+  .case { color:var(--mut); font-size:13px; }
+  .live { margin-left:auto; display:flex; align-items:center; gap:8px; font-weight:700; color:var(--g); font-size:14px; }
+  .dot { width:12px; height:12px; background:var(--g); box-shadow:0 0 10px var(--g); animation:blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity:.15 } }
+  .clock { color:var(--txt); font-size:14px; min-width:70px; text-align:right; }
+  main { display:grid; grid-template-columns:1fr 360px; height:calc(100% - 58px); }
+  #left { display:flex; flex-direction:column; min-width:0; }
+  #stages { display:grid; grid-template-columns:repeat(5,1fr) 1.15fr; gap:8px; padding:10px 12px 8px; }
+  .st { border:3px solid #2b2f36; background:#121418; padding:6px 8px; min-height:58px; position:relative; }
+  .st .n { font-size:11px; color:var(--mut); font-weight:700; letter-spacing:1px; }
+  .st .h { font-size:12px; margin-top:3px; color:#6c727b; line-height:1.25; }
+  .st.on { background:var(--c); border-color:var(--c); box-shadow:0 0 0 3px #000 inset, 0 0 16px var(--c); }
+  .st.on .n, .st.on .h { color:#fff; }
+  .st.on .h { font-weight:700; }
+  .st.flash { animation:flash .5s steps(2) 6; }
+  @keyframes flash { 50% { filter:brightness(1.8) } }
+  .st.hid { border-color:var(--g); background:#050505; }
+  .st.hid .n { color:var(--g); } .st.hid .h { color:#ddd; }
+  #roomwrap { position:relative; flex:1; margin:0 12px 12px; border:4px solid #1b1e23; min-height:0; }
+  #room { position:absolute; inset:0; width:100%; height:100%; image-rendering:pixelated; background:#0b0c0e; }
+  #ov { position:absolute; inset:0; pointer-events:none; }
+  .plate { position:absolute; transform:translateX(-50%); font-size:12px; font-weight:800; letter-spacing:1px;
+    padding:2px 7px; background:#000; border:2px solid var(--c); color:var(--c); white-space:nowrap; }
+  .plate .s { font-weight:400; color:var(--mut); margin-left:6px; font-size:11px; }
+  .bubble { position:absolute; transform:translate(-50%,-100%); max-width:250px; min-width:120px; font-size:12px;
+    line-height:1.3; padding:7px 9px; background:#fff; color:#111; border:3px solid #000;
+    box-shadow:4px 4px 0 var(--c); opacity:0; transition:opacity .3s; }
+  .bubble.show { opacity:1; }
+  .bubble.found { background:#eaffc4; box-shadow:4px 4px 0 var(--g); }
+  .bubble .k { display:block; font-weight:800; font-size:10px; letter-spacing:1px; color:var(--c); margin-bottom:2px; }
+  .bubble.found .k { color:#3d6b00; }
+  .bubble:after { content:""; position:absolute; left:50%; bottom:-11px; margin-left:-6px; border:6px solid transparent;
+    border-top-color:#000; }
+  aside { border-left:4px solid #1b1e23; background:var(--panel); display:flex; flex-direction:column; min-height:0; }
+  .kpis { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:12px; }
+  .kpi { background:#000; border:2px solid #2b2f36; padding:8px 10px; }
+  .kpi .v { font-size:24px; font-weight:800; color:#fff; }
+  .kpi .t { font-size:10px; letter-spacing:1px; color:var(--g); font-weight:700; }
+  .kpi.alert .v { color:#ff5470; }
+  h3 { margin:6px 12px 6px; font-size:11px; letter-spacing:2px; color:var(--mut); }
+  .hosts { display:flex; flex-wrap:wrap; gap:6px; padding:0 12px 8px; }
+  .host { font-size:11px; padding:4px 7px; border:2px solid #444; color:#bbb; }
+  .host.compromised { border-color:#D7263D; background:#D7263D; color:#fff; font-weight:700; }
+  .host.checked { border-color:var(--g); color:var(--g); }
+  #feed { flex:1; overflow:hidden; padding:0 12px 12px; display:flex; flex-direction:column; gap:6px; }
+  .item { border-left:5px solid var(--c); background:#000; padding:6px 8px; font-size:12px; line-height:1.3; }
+  .item.new { animation:slide .35s steps(4); }
+  .item.found { background:#0f1a02; border-left-color:var(--g); }
+  .item .who { font-weight:800; color:var(--c); font-size:11px; letter-spacing:1px; }
+  .item .tm { float:right; color:var(--mut); font-size:10px; }
+  .item .tag { color:#000; background:var(--g); font-weight:800; font-size:10px; padding:0 4px; margin-left:6px; }
+  @keyframes slide { from { transform:translateX(30px); opacity:0 } }
+  .empty { color:var(--mut); font-size:13px; padding:40px 20px; text-align:center; }
+  .sub { display:none; }
+  /* ---------- side panel: docked next to the Perplexity chat ---------- */
+  @media (max-width: 1000px) {
+    header { height:auto; flex-wrap:wrap; gap:2px 10px; padding:12px 16px 10px; background:var(--bg);
+      border-bottom:1px solid var(--line); font-family:var(--sans); }
+    .logo { font-size:15px; letter-spacing:.5px; font-weight:700; }
+    .logo:before { content:""; display:inline-block; width:8px; height:8px; margin-right:8px; background:var(--g);
+      border-radius:50%; box-shadow:0 0 8px var(--g); vertical-align:1px; animation:blink 1.4s steps(2) infinite; }
+    .live, .live .dot { display:none; }
+    .clock { margin-left:auto; font-family:var(--mono); color:var(--mut); font-size:13px; }
+    .case { order:3; flex-basis:100%; font-size:12px; }
+    .sub { display:block; order:4; flex-basis:100%; font-size:11px; color:var(--g); letter-spacing:.3px; }
+    body { display:flex; flex-direction:column; }
+    header { flex:none; }
+    main { display:flex; flex-direction:column; flex:1; min-height:0; height:auto; }
+    #left { flex:none; }
+    #stages { grid-template-columns:repeat(3,1fr); gap:6px; padding:10px 12px 8px; }
+    .st { border:1px solid var(--line); border-radius:8px; background:var(--panel); min-height:44px; padding:5px 8px; }
+    .st .n { font-size:10px; } .st .h { font-size:11px; margin-top:2px; }
+    .st.on { box-shadow:0 0 12px var(--c); }
+    .st.hid { background:var(--panel); }
+    #roomwrap { flex:none; aspect-ratio:256/168; height:auto; margin:0 12px 10px; border:1px solid var(--line);
+      border-radius:10px; overflow:hidden; }
+    .plate { font-size:9px; padding:1px 5px; border-width:1px; letter-spacing:.5px; }
+    .plate .s { font-size:9px; margin-left:4px; }
+    .bubble { font-size:10.5px; max-width:190px; min-width:100px; padding:5px 7px; border-width:2px; box-shadow:3px 3px 0 var(--c); }
+    .bubble .k { font-size:9px; }
+    aside { flex:1; border-left:0; background:transparent; }
+    .kpis { grid-template-columns:repeat(3,1fr); gap:6px; padding:0 12px 8px; }
+    .kpi { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:6px 9px; }
+    .kpi .v { font-size:18px; font-family:var(--sans); } .kpi .t { font-size:9px; }
+    h3 { font-family:var(--sans); font-size:10px; margin:4px 12px 5px; }
+    .host { border-radius:6px; border-width:1px; font-size:10.5px; }
+    .item { border-radius:0 6px 6px 0; background:var(--panel); font-size:11.5px; }
+    .item.found { background:#1d2a0c; }
+  }
+  .plate.off { opacity:.45; border-style:dashed; }
+  .plate { transition:opacity .4s; }
+  .bubble { transition:opacity .3s, left .12s linear, top .12s linear; }
+  body.closed .logo:before { animation:none; background:#8a9099; box-shadow:none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">POCKET RESPONDER <b>WAR ROOM</b></div>
+  <div class="case" id="case">waiting for a case…</div>
+  <div class="live"><div class="dot"></div>LIVE · ON-DEVICE · DELL PRO PRECISION · GB10</div>
+  <div class="clock" id="clock">00:00</div>
+  <div class="sub" id="sub">Your incident response team, working live on this Dell Pro Precision with GB10</div>
+</header>
+<main>
+  <div id="left">
+    <div id="stages"></div>
+    <div id="roomwrap"><canvas id="room" width="256" height="168"></canvas><div id="ov"></div></div>
+  </div>
+  <aside>
+    <div class="kpis" id="kpis"></div>
+    <h3>COMPUTERS</h3>
+    <div class="hosts" id="hosts"></div>
+    <h3>CREW FEED</h3>
+    <div id="feed"><div class="empty">The crew is standing by.</div></div>
+  </aside>
+</main>
+<script>
+"use strict";
+const W = 256, H = 168;
+// x, y = head of the agent when seated at the desk
+const CREW = {
+  lead:     {name:"LEAD INVESTIGATOR", c:"#76B900", x:114, y:58,  shirt:"#2f4f0a", hair:"#2b1d14", skin:"#e0ac69", acc:"cap"},
+  log:      {name:"LOG ANALYST",       c:"#3D8BFF", x:30,  y:58,  shirt:"#1F6FEB", hair:"#111111", skin:"#c68642", acc:"hood"},
+  reverse:  {name:"REVERSE ENGINEER",  c:"#FF4D6A", x:198, y:58,  shirt:"#7a1020", hair:"#6b3e26", skin:"#f1c27d", acc:"glasses"},
+  intel:    {name:"THREAT INTEL",      c:"#B26BFF", x:30,  y:110, shirt:"#5a2399", hair:"#3b2a1a", skin:"#8d5524", acc:"headset"},
+  designer: {name:"VISUAL DESIGNER",   c:"#FF8A3D", x:114, y:110, shirt:"#a34512", hair:"#d9a066", skin:"#ffdbac", acc:"beret"},
+  writer:   {name:"EXECUTIVE WRITER",  c:"#FFC233", x:198, y:110, shirt:"#2d3340", hair:"#9e9e9e", skin:"#e0ac69", acc:"tie"},
+};
+const KEYS = Object.keys(CREW);
+const LOUNGE = [{x:211, y:51, sofa:1}, {x:222, y:51, sofa:1}, {x:233, y:51, sofa:1},
+                {x:247, y:66}, {x:239, y:73}, {x:250, y:81}];
+const cv = document.getElementById("room"), g = cv.getContext("2d");
+const ov = document.getElementById("ov");
+let S = null, seen = new Set(), first = true, feedInit = false, lastStages = {}, t0 = null, t1 = null;
+let curCase = null, ready = false, nextLounge = 0, lastFindings = 0, leadPile = 0, leadFlash = 0;
+const present = {}, lastKind = {};
+const A = {};
+for (const k of KEYS) A[k] = {k, visible:false, pos:{x:14, y:48}, lane:52, at:"out", desired:"out", cur:null,
+                             path:[], trips:[], hold:0, dir:1, back:false, li:null, bubble:0, pop:0, popCh:"!", sitAt:0, said:0};
+
+function px(x, y, w, h, c) { g.fillStyle = c; g.fillRect(x|0, y|0, w|0, h|0); }
+function mk(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+
+// ------------------------------------------------------------------ tiny pixel font + wall slides
+const F = {A:"010101111101101",B:"110101110101110",C:"011100100100011",D:"110101101101110",E:"111100110100111",
+  F:"111100110100100",G:"011100101101011",H:"101101111101101",I:"111010010010111",L:"100100100100111",
+  M:"101111111101101",N:"110101101101101",O:"010101101101010",P:"110101110100100",R:"110101110101101",
+  S:"011100010001110",T:"111010010010010",U:"101101101101111",V:"101101101101010",W:"101101111111101",
+  X:"101101010101101",K:"101110100110101",Y:"101101010010010",
+  0:"111101101101111",1:"010110010010111",2:"110001010100111",3:"110001010001110",4:"101101111001001",
+  5:"111100110001110",6:"011100110101010",7:"111001010010010",8:"010101010101010",9:"010101011001110",
+  " ":"000000000000000","-":"000000111000000","·":"000000010000000",".":"000000000000010"};
+function text(c, s, x, y, col, sc = 1) {
+  c.fillStyle = col;
+  for (const ch of s) { const b = F[ch] || F[" "];
+    for (let i = 0; i < 15; i++) if (b[i] === "1") c.fillRect(x + (i % 3) * sc, y + ((i / 3) | 0) * sc, sc, sc);
+    x += 4 * sc; }
+}
+const tw = (s, sc = 1) => s.length * 4 * sc - sc;
+const SW = 92, SH = 34;
+// The wall screen cycles three text slides: a small line, one big word, a small line. Text only, no logos.
+const SLIDES = [
+  ["PERPLEXITY", "#2DB3BE", "LOCAL", "#fff", "PORTABLE COMPUTER", "#0a1416", "45,179,190"],
+  ["PPLX 27B", "#fff", "0.00", "#76B900", "CLOUD CREDITS", "#0b0d10", "118,185,0"],
+  ["PRO PRECISION", "#fff", "GB10", "#76B900", "ON-DEVICE AI", "#0b0d10", "118,185,0"],
+].map(([top, topCol, big, bigCol, bottom, bg, glow]) => {
+  const c = mk(SW, SH), x = c.getContext("2d");
+  x.fillStyle = bg; x.fillRect(0, 0, SW, SH);
+  text(x, top, (SW - tw(top)) >> 1, 3, topCol);
+  text(x, big, (SW - tw(big, 3)) >> 1, 10, bigCol, 3);
+  text(x, bottom, (SW - tw(bottom)) >> 1, 27, "#8a9099");
+  return {c, glow};
+});
+const SKY = (() => {                                     // night skyline behind the lounge window
+  const c = mk(44, 22), x = c.getContext("2d");
+  const gr = x.createLinearGradient(0, 0, 0, 22); gr.addColorStop(0, "#070b1c"); gr.addColorStop(1, "#1a2347");
+  x.fillStyle = gr; x.fillRect(0, 0, 44, 22);
+  let s = 7; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  for (let bx = 0; bx < 44;) { const bw = 4 + (rnd() * 5 | 0), bh = 6 + (rnd() * 12 | 0);
+    x.fillStyle = "#0d1226"; x.fillRect(bx, 22 - bh, bw, bh);
+    for (let wy = 22 - bh + 2; wy < 21; wy += 2) for (let wx = bx + 1; wx < bx + bw - 1; wx += 2)
+      if (rnd() < .35) { x.fillStyle = rnd() < .8 ? "#f5c96a" : "#9fd3ff"; x.fillRect(wx, wy, 1, 1); }
+    bx += bw + 1; }
+  return c;
+})();
+
+// ------------------------------------------------------------------ room
+function drawRoom(t) {
+  px(0, 0, W, 46, "#171a20");                                 // back wall
+  for (let x = 0; x < W; x += 16) px(x, 0, 1, 46, "#1b1f26");
+  px(0, 0, W, 2, "#0f1115");
+  px(0, 44, W, 2, "#76B900");                                 // green skirting light
+  for (let y = 46; y < H; y += 8) for (let x = 0; x < W; x += 8)
+    px(x, y, 8, 8, ((x + y) / 8) % 2 ? "#121419" : "#15181e");
+  // wall screen, its glow on the floor
+  const per = 7000, i = ((t / per) | 0) % SLIDES.length, f = (t % per) / 500, cur = SLIDES[i], prev = SLIDES[(i + SLIDES.length - 1) % SLIDES.length];
+  const gl = g.createRadialGradient(128, 48, 4, 128, 48, 90);
+  gl.addColorStop(0, `rgba(${cur.glow},.16)`); gl.addColorStop(1, `rgba(${cur.glow},0)`);
+  g.fillStyle = gl; g.fillRect(30, 46, 196, 80);
+  px(79, 2, 98, 40, "#050608"); px(80, 3, 96, 38, "#2a2e35"); px(81, 4, 94, 36, "#000");
+  const wipe = f < 1 ? Math.round(SW * f) : SW;
+  g.drawImage(prev.c, 82, 5); g.drawImage(cur.c, 0, 0, wipe, SH, 82, 5, wipe, SH);
+  if (f < 1) px(82 + wipe, 5, 1, SH, "#9dff00");
+  g.fillStyle = "rgba(0,0,0,.07)"; for (let y = 5; y < 39; y += 2) g.fillRect(82, y, SW, 1);
+  px(124, 42, 8, 2, "#2a2e35");
+  // door (opens when someone is near)
+  const open = KEYS.some(k => A[k].visible && Math.hypot(A[k].pos.x - 14, A[k].pos.y - 48) < 16);
+  px(3, 13, 22, 33, "#2a2e35"); px(5, 15, 18, 31, open ? "#05060a" : "#3a3f4a");
+  if (open) { px(5, 15, 4, 31, "#4a505c"); g.fillStyle = "rgba(255,240,200,.06)"; g.fillRect(4, 46, 22, 10); }
+  else { px(19, 30, 2, 2, "#c9b458"); px(7, 18, 14, 10, "#343943"); }
+  px(5, 6, 19, 7, "#0f2a00"); text(g, "EXIT", 7, 7, "#76B900");
+  // whiteboard with sticky notes (one per confirmed step)
+  px(27, 7, 48, 31, "#9aa1ab"); px(28, 8, 46, 29, "#e4e7ec");
+  px(28, 36, 46, 1, "#9aa1ab"); px(60, 36, 6, 1, "#FF4D6A"); px(67, 36, 4, 1, "#3D8BFF");
+  const fs = (S && S.stages) ? S.stages.flatMap(s => s.items.map(() => s.color)).concat((S.stealth || []).map(() => "#76B900")) : [];
+  fs.slice(0, 28).forEach((c, j) => { const nx = 30 + (j % 7) * 6, ny = 10 + ((j / 7) | 0) * 6; px(nx, ny, 5, 5, c); px(nx, ny + 4, 5, 1, "#0003"); });
+  // wall clock with the real time
+  px(184, 7, 13, 13, "#2a2e35"); px(185, 8, 11, 11, "#e8e8e8");
+  const d = new Date(), hA = ((d.getHours() % 12) + d.getMinutes() / 60) / 12 * 6.283, mA = d.getMinutes() / 60 * 6.283;
+  for (let r = 1; r <= 4; r++) px(190 + Math.round(Math.sin(mA) * r), 13 - Math.round(Math.cos(mA) * r), 1, 1, "#111");
+  for (let r = 1; r <= 3; r++) px(190 + Math.round(Math.sin(hA) * r), 13 - Math.round(Math.cos(hA) * r), 1, 1, "#D7263D");
+  // the GB10 on its shelf
+  px(181, 34, 20, 2, "#3a3f47");
+  const pulse = 0.5 + 0.5 * Math.sin(t / 300);
+  g.fillStyle = `rgba(118,185,0,${0.15 + 0.3 * pulse})`; g.fillRect(181, 23, 20, 12);
+  px(183, 26, 16, 8, "#1a1c20"); px(183, 26, 16, 1, "#4a4f58"); px(185, 29, 12, 1, "#76B900");
+  px(185, 31, 5, 1, "#76B900"); px(197, 32, 1, 1, pulse > .5 ? "#9dff00" : "#2a4a00");
+  // lounge: window, sofa back, coffee bar
+  px(205, 5, 46, 24, "#2a2e35"); g.drawImage(SKY, 206, 6);
+  for (let s = 0; s < 6; s++) if (((t / 700 + s * 3) | 0) % 4) px(208 + s * 7 % 41, 7 + (s * 5) % 6, 1, 1, "#cfd8ff");
+  px(206, 16, 44, 1, "#2a2e35"); px(227, 6, 1, 22, "#2a2e35");
+  px(203, 36, 36, 9, "#23474f"); px(203, 36, 36, 1, "#2f5c66");
+  // plant between shelf and sofa
+  px(197, 42, 5, 4, "#6b4a2b"); px(196, 36, 3, 6, "#2f7d32"); px(199, 34, 3, 8, "#3c9a3f"); px(201, 37, 2, 5, "#2f7d32");
+  // ceiling lights
+  for (const lx of [52, 128, 204]) { px(lx - 6, 0, 12, 1, "#3a3f47"); }
+}
+
+function drawSofaFront() {
+  px(202, 44, 38, 8, "#2b5862"); px(202, 44, 38, 1, "#3b707c");
+  px(201, 38, 3, 14, "#1d3c43"); px(238, 38, 3, 14, "#1d3c43");
+  px(203, 52, 2, 2, "#111"); px(236, 52, 2, 2, "#111");
+}
+function drawCoffeeBar(t) {
+  px(240, 40, 15, 16, "#2a2e35"); px(240, 40, 15, 2, "#3a3f47");
+  px(243, 28, 9, 12, "#0c0d0f"); px(244, 30, 7, 3, "#2a2e35"); px(249, 34, 1, 1, "#D7263D");
+  px(246, 37, 3, 3, "#e8e8e8");
+  if (KEYS.some(k => A[k].at === "lounge")) { const s = ((t / 250) | 0) % 3; px(247, 34 - s, 1, 1, "#8a9099"); }
+}
+function drawPlants() {
+  for (const [x, y] of [[3, 150], [244, 150]]) {
+    px(x + 2, y + 9, 8, 8, "#6b4a2b"); px(x + 2, y + 9, 8, 1, "#8a6239");
+    px(x + 4, y, 3, 9, "#2f7d32"); px(x, y + 3, 4, 5, "#3c9a3f"); px(x + 7, y + 2, 4, 6, "#3c9a3f"); px(x + 5, y - 2, 2, 3, "#4caf50");
+  }
+}
+
+// ------------------------------------------------------------------ people
+function acc(a, hx, hy, bx, by, back) {
+  switch (a.acc) {
+    case "cap": px(hx, hy - 1, 8, 2, "#76B900"); if (!back) px(hx + 5, hy + 1, 4, 1, "#4e7a00"); break;
+    case "beret": px(hx - 1, hy - 1, 9, 2, "#c0392b"); px(hx + 6, hy - 2, 1, 1, "#c0392b"); break;
+    case "glasses": if (!back) { px(hx + 1, hy + 3, 6, 1, "#111"); px(hx + 1, hy + 4, 2, 1, "#9fd3ff"); px(hx + 5, hy + 4, 2, 1, "#9fd3ff"); } break;
+    case "headset": px(hx - 1, hy, 10, 1, "#111"); px(hx - 1, hy + 1, 1, 4, "#111"); px(hx + 8, hy + 1, 1, 4, "#111"); if (!back) px(hx - 1, hy + 5, 3, 1, "#111"); break;
+    case "hood": px(bx, by - 1, 10, 2, "#164fa8"); break;
+    case "tie": if (!back) { px(bx + 4, by + 1, 2, 5, "#FFC233"); px(bx + 3, by, 4, 1, "#f2f2f2"); } break;
+  }
+}
+function head(a, k, hx, hy, t, back, off) {
+  px(hx, hy + 1, 8, 7, a.skin); px(hx, hy, 8, 2, a.hair); px(hx - 1, hy + 1, 1, 4, a.hair); px(hx + 8, hy + 1, 1, 4, a.hair);
+  if (back) { px(hx, hy, 8, 6, a.hair); return; }
+  const blink = ((t / 2400 + k.length) | 0) % 7 === 0 && (t % 2400) < 140;
+  if (!blink) { px(hx + 2 + off, hy + 4, 1, 1, "#111"); px(hx + 5 + off, hy + 4, 1, 1, "#111"); }
+  const talk = performance.now() < A[k].bubble && ((t / 160) | 0) % 2;
+  px(hx + 3 + off, hy + 6, 2, 1, talk ? "#5a1e14" : (A[k].pop > performance.now() ? "#7a2e1d" : a.skin));
+}
+function popMark(x, y, t, ch) {
+  const b = Math.abs(Math.sin(t / 150)) * 3;
+  if (ch === "?") { px(x - 1, y - 9 - b, 4, 1, "#FFC233"); px(x + 2, y - 8 - b, 1, 2, "#FFC233"); px(x, y - 6 - b, 2, 1, "#FFC233"); px(x, y - 3 - b, 2, 1, "#FFC233"); }
+  else { px(x, y - 9 - b, 2, 5, "#9dff00"); px(x, y - 3 - b, 2, 1, "#9dff00"); }
+}
+
+function screen(k, sx, sy, t, mode) {
+  const c = CREW[k].c;
+  if (mode === "off") { px(sx, sy, 9, 7, "#101215"); px(sx + 8, sy + 6, 1, 1, "#5a1e14"); return; }
+  if (mode === "boot") { px(sx, sy, 9, 7, ((t / 60) | 0) % 2 ? "#dfe6ee" : "#05070a"); return; }
+  if (k === "writer") { px(sx, sy, 9, 7, "#e8e8e8"); const n = ((t / 300) | 0) % 12;
+    for (let i = 0; i < 3; i++) px(sx + 1, sy + 1 + i * 2, Math.min(7, Math.max(0, n - i * 3) + 1), 1, "#555"); return; }
+  px(sx, sy, 9, 7, "#05070a");
+  if (k === "lead" && ready) { px(sx + 2, sy + 3, 1, 1, "#9dff00"); px(sx + 3, sy + 4, 1, 1, "#9dff00"); px(sx + 4, sy + 3, 1, 1, "#9dff00");
+    px(sx + 5, sy + 2, 1, 1, "#9dff00"); px(sx + 6, sy + 1, 1, 1, "#9dff00"); return; }
+  if (k === "lead") { for (let i = 0; i < 4; i++) { const h = 1 + ((t / 400 + i * 2) | 0) % 5; px(sx + 1 + i * 2, sy + 6 - h, 1, h, c); } return; }
+  if (k === "intel") { for (let i = 0; i < 6; i++) px(sx + 1 + (i % 3) * 3, sy + 1 + ((i / 3) | 0) * 3, 2, 2, ((t / 500 + i * 5) | 0) % 3 ? "#2b1a40" : c); return; }
+  if (k === "designer") { px(sx + 1, sy + 1, 2, 2, c); px(sx + 6, sy + 1, 2, 2, "#3D8BFF"); px(sx + 3, sy + 4, 2, 2, "#76B900");
+    px(sx + 3, sy + 2, 3, 1, "#555"); return; }
+  if (k === "reverse") { for (let i = 0; i < 12; i++) if (((t / 120 + i * 7) | 0) % 3) px(sx + 1 + (i % 4) * 2, sy + 1 + ((i / 4) | 0) * 2, 1, 1, c); return; }
+  for (let i = 0; i < 3; i++) { const w = 2 + ((t / 90 + i * 3 + k.length) | 0) % 6; px(sx + 1, sy + 1 + i * 2, w, 1, c); }
+}
+
+const isSeated = a => a.visible && a.at === "desk" && !a.cur;
+function drawDesk(k, t) {
+  const c = CREW[k], a = A[k], x = c.x, y = c.y, seated = isSeated(a), now = performance.now();
+  if (seated) px(x - 1, y + 8, 14, 11, "#262a31");          // chair back, behind the agent
+  else { px(x, y + 10, 12, 4, "#30353d"); px(x + 5, y + 14, 2, 3, "#1d2126"); }   // empty chair tucked in
+  if (seated) {
+    const typing = ((t / 140) | 0) % 2;
+    head(c, k, x + 2, y, t, false, 0);
+    px(x + 1, y + 8, 10, 7, c.shirt); acc(c, x + 2, y, x + 1, y + 8, false);
+    px(x, y + 9 + typing, 2, 4, c.shirt); px(x + 10, y + 10 - typing, 2, 4, c.shirt);
+    px(x, y + 12 + typing, 2, 1, c.skin); px(x + 10, y + 13 - typing, 2, 1, c.skin);
+  }
+  px(x - 10, y + 13, 34, 4, "#3a3f47"); px(x - 10, y + 13, 34, 1, "#59606b");
+  px(x - 8, y + 17, 2, 6, "#2a2e35"); px(x + 20, y + 17, 2, 6, "#2a2e35");
+  px(x + 1, y + 12, 10, 1, "#1d2126");
+  px(x + 13, y + 3, 11, 9, "#0c0d0f"); px(x + 17, y + 12, 3, 1, "#0c0d0f");
+  screen(k, x + 14, y + 4, t, !seated ? "off" : now - a.sitAt < 450 ? "boot" : "on");
+  const lamp = !seated ? "#2a2e35" : (k === "lead" && now < leadFlash) || now < a.pop ? "#9dff00" : c.c;
+  px(x - 9, y + 10, 3, 3, lamp);
+  if (k === "lead") for (let i = 0; i < Math.min(leadPile, 6); i++) px(x - 5, y + 12 - i, 5, 1, i % 2 ? "#dfe3e8" : "#fff");
+  if (seated && now < a.pop) popMark(x + 5, y, t, a.popCh);
+}
+
+function drawWalker(k, t) {
+  const c = CREW[k], a = A[k], now = performance.now();
+  const holding = a.hold && now < a.hold, moving = a.path.length > 0 && !holding;
+  const run = a.cur && a.cur.run;
+  const sofa = !a.cur && a.at === "lounge" && LOUNGE[a.li % LOUNGE.length].sofa;
+  const mug = !a.cur && a.at === "lounge";
+  const ph = moving ? ((t / (run ? 75 : 130)) | 0) % 4 : 0;
+  const bob = moving && ph % 2 ? -1 : 0;
+  const fx = Math.round(a.pos.x), fy = Math.round(a.pos.y);
+  const x = fx - 5, y = fy - 21 + bob + (sofa ? 4 : 0);
+  const back = a.back && !holding || (holding && a.cur && a.cur.key === "board");
+  const off = back ? 0 : a.dir > 0 ? 1 : a.dir < 0 ? -1 : 0;
+  if (!sofa) {
+    g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(fx - 5, fy - 1, 10, 2);
+    const l1 = ph === 1 ? 1 : 0, l2 = ph === 3 ? 1 : 0;
+    px(x + 2, y + 15, 3, 5 - l1, "#262b35"); px(x + 5, y + 15, 3, 5 - l2, "#262b35");
+    px(x + 2 + (off < 0 ? -1 : 0), y + 20 - l1, 3, 1, "#0a0a0a"); px(x + 5 + (off > 0 ? 1 : 0), y + 20 - l2, 3, 1, "#0a0a0a");
+    if (run && moving && ph % 2 === 0) px(fx - a.dir * 8, fy - 2, 2, 1, "#3a3f47");
+  }
+  px(x, y + 8, 10, 7, c.shirt);
+  const sw = moving ? [0, 1, 0, -1][ph] * (run ? 2 : 1) : 0;
+  px(x - 2, y + 9 + sw, 2, 5, c.shirt); px(x - 2, y + 14 + sw, 2, 1, c.skin);
+  if (holding && a.cur && a.cur.key === "board") { px(x + 10, y + 2, 2, 7, c.shirt); px(x + 10, y + 1, 2, 1, c.skin); px(x + 9, y - 2, 4, 3, "#9dff00"); }
+  else if (a.carry) { px(x + 10, y + 9, 2, 3, c.shirt); px(x + 10, y + 12, 2, 1, c.skin); px(x + 10, y + 8, 5, 6, "#fff");
+    px(x + 11, y + 10, 3, 1, c.c); px(x + 11, y + 12, 3, 1, c.c); }
+  else if (mug) { px(x + 10, y + 9, 2, 4, c.shirt); px(x + 10, y + 13, 2, 1, c.skin); px(x + 11, y + 11, 3, 3, "#e8e8e8"); px(x + 14, y + 12, 1, 1, "#e8e8e8");
+    if (((t / 300 + k.length) | 0) % 3) px(x + 12, y + 9 - ((t / 300) | 0) % 2, 1, 1, "#8a9099"); }
+  else { px(x + 10, y + 9 - sw, 2, 5, c.shirt); px(x + 10, y + 14 - sw, 2, 1, c.skin); }
+  head(c, k, x + 1, y, t, back, off); acc(c, x + 1, y, x, y + 8, back);
+  if (now < a.pop) popMark(fx - 1, y, t, a.popCh);
+}
+
+// ------------------------------------------------------------------ movement
+function spot(k, key) {
+  const c = CREW[k];
+  if (key === "door" || key === "out") return {x:14, y:48, lane:52};
+  if (key === "desk") return {x:c.x + 6, y:c.y + 16, lane:c.y < 100 ? 52 : 98};
+  if (key === "lead") return {x:97, y:79, lane:52};
+  if (key === "board") return {x:51, y:54, lane:52};
+  const l = LOUNGE[(A[k].li || 0) % LOUNGE.length]; return {x:l.x, y:l.y, lane:52};
+}
+function route(a, s) {
+  const p = [], x0 = a.pos.x;
+  p.push({x:x0, y:a.lane});
+  if (a.lane !== s.lane) { const ax = Math.abs(x0 - 84) < Math.abs(x0 - 166) ? 84 : 166; p.push({x:ax, y:a.lane}, {x:ax, y:s.lane}); }
+  p.push({x:s.x, y:s.lane}, {x:s.x, y:s.y});
+  a.lane = s.lane;
+  return p;
+}
+function update(a, now, dt) {
+  if (!a.visible) {
+    if (a.desired === "out") return;
+    a.visible = true; a.pos = {x:14, y:48}; a.lane = 52; a.at = "door";
+  }
+  if (a.cur) {
+    if (a.path.length) {
+      const tg = a.path[0], dx = tg.x - a.pos.x, dy = tg.y - a.pos.y, d = Math.hypot(dx, dy), s = a.speed * dt;
+      if (Math.abs(dx) > 0.3) a.dir = Math.sign(dx);
+      a.back = dy < -0.3 && Math.abs(dy) > Math.abs(dx);
+      if (d <= s) { a.pos = {x:tg.x, y:tg.y}; a.path.shift(); } else { a.pos.x += dx / d * s; a.pos.y += dy / d * s; }
+      return;
+    }
+    if (!a.hold) {
+      a.at = a.cur.key;
+      if (a.cur.hold) { a.hold = now + a.cur.hold; if (a.cur.key === "lead") a.dir = 1; }
+    }
+    if (a.hold && now < a.hold) return;
+    if (a.cur.key === "lead") { leadPile++; leadFlash = now + 900; }
+    if (a.cur.key === "desk") a.sitAt = now;
+    a.hold = 0; a.carry = false; a.cur = null; a.back = false;
+  }
+  let nx = a.trips.shift();
+  if (!nx && a.at !== a.desired) nx = {key:a.desired, run:a.at === "door"};
+  if (!nx) { if (a.at === "out" || (a.at === "door" && a.desired === "out")) a.visible = false; return; }
+  if (nx.key === "out") nx.key = "door";
+  a.cur = nx; a.carry = !!nx.carry; a.at = null;
+  a.speed = nx.run ? 72 : 36;
+  a.path = route(a, spot(a.k, nx.key));
+  if (nx.key === "door" && a.desired === "out") a.cur.key = "out";
+}
+
+function desiredOf(k) {
+  if (!present[k]) return "out";
+  if (k !== "lead" && (lastKind[k] === "done" || ready)) return "lounge";
+  return "desk";
+}
+function applyDesired(k, animate) {
+  const a = A[k], d = desiredOf(k);
+  if (d === "lounge" && a.li == null) a.li = nextLounge++;
+  a.desired = d;
+  if (animate) return;
+  a.cur = null; a.path = []; a.trips = []; a.hold = 0; a.carry = false;
+  if (d === "out") { a.visible = false; a.at = "out"; return; }
+  const s = spot(k, d); a.visible = true; a.pos = {x:s.x, y:s.y}; a.lane = s.lane; a.at = d; a.sitAt = -1e9;
+}
+function resetCrew() {
+  for (const k of KEYS) { delete present[k]; delete lastKind[k]; A[k].li = null; applyDesired(k, false); A[k].bubble = 0; A[k].pop = 0; }
+  nextLounge = 0; leadPile = 0;
+}
+
+// ------------------------------------------------------------------ frame + overlay
+let lastT = 0;
+function frame(t) {
+  const dt = Math.min(0.05, Math.max(0, (t - lastT) / 1000)); lastT = t;
+  const now = performance.now();
+  for (const k of KEYS) update(A[k], now, dt);
+  drawRoom(t);
+  const items = KEYS.map(k => ({b:CREW[k].y + 23, f:() => drawDesk(k, t)}));
+  for (const k of KEYS) { const a = A[k];
+    if (a.visible && !isSeated(a)) items.push({b:a.pos.y + (a.at === "lounge" && !a.cur ? 0.5 : 0), f:() => drawWalker(k, t)}); }
+  items.push({b:52.6, f:drawSofaFront}, {b:56, f:() => drawCoffeeBar(t)}, {b:168, f:drawPlants});
+  items.sort((p, q) => p.b - q.b).forEach(i => i.f());
+  const talkers = KEYS.filter(k => A[k].visible && now < A[k].bubble).sort((p, q) => A[q].said - A[p].said).slice(0, 2);
+  for (const k of KEYS) {
+    const a = A[k], c = CREW[k], b = document.getElementById("b-" + k);
+    const show = talkers.includes(k);
+    b.classList.toggle("show", show);
+    if (show) {
+      let bx, by;
+      if (isSeated(a)) { bx = c.x + 6; by = c.y - 4; }
+      else { bx = a.pos.x; by = a.pos.y - 24 + (a.at === "lounge" && !a.cur && LOUNGE[a.li % LOUNGE.length].sofa ? 4 : 0); }
+      b.style.left = Math.min(80, Math.max(20, bx / W * 100)) + "%"; b.style.top = (by / H * 100) + "%";
+    }
+    const st = !a.visible ? "not in yet" : isSeated(a) ? (k === "lead" && ready ? "case closed" : "on it")
+      : a.cur && a.cur.key === "lead" ? "reporting to Lead" : a.cur && a.cur.key === "board" ? "updating the board"
+      : a.desired === "lounge" ? "on break" : a.desired === "out" ? "leaving" : "on the way";
+    const el = document.getElementById("s-" + k);
+    if (el.textContent !== st) { el.textContent = st; el.parentNode.classList.toggle("off", !a.visible); }
+  }
+  requestAnimationFrame(frame);
+}
+
+function buildOverlay() {
+  ov.innerHTML = "";
+  for (const k in CREW) {
+    const a = CREW[k];
+    const p = document.createElement("div"); p.className = "plate off"; p.style.setProperty("--c", a.c);
+    p.style.left = ((a.x + 7) / W * 100) + "%"; p.style.top = ((a.y + 25) / H * 100) + "%";
+    p.innerHTML = a.name + `<span class="s" id="s-${k}">not in yet</span>`; ov.appendChild(p);
+    const b = document.createElement("div"); b.className = "bubble"; b.id = "b-" + k; b.style.setProperty("--c", a.c);
+    ov.appendChild(b);
+  }
+}
+
+function say(k, kind, msg, animate) {
+  const a = A[k], b = document.getElementById("b-" + k), now = performance.now();
+  const label = {found:"FOUND", handoff:"HANDING OFF", done:"DONE", question:"QUESTION"}[kind] || "WORKING";
+  b.className = "bubble" + (kind === "found" ? " found" : "");
+  const short = msg.length > 90 ? msg.slice(0, 88).replace(/\s+\S*$/, "") + "…" : msg;
+  b.innerHTML = `<span class="k">${label}</span>` + esc(short);
+  present[k] = true; lastKind[k] = kind;
+  applyDesired(k, animate);
+  if (!animate) return;
+  a.bubble = now + 7000; a.said = now;
+  if (kind === "found" || kind === "question") { a.pop = now + 2600; a.popCh = kind === "question" ? "?" : "!"; }
+  if ((kind === "found" || kind === "question") && k !== "lead" && !a.trips.length && !(a.cur && a.cur.key === "lead"))
+    a.trips.push({key:"lead", hold:1500, carry:kind === "found"});
+}
+
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+// ------------------------------------------------------------------ panel
+function render(snap) {
+  S = snap;
+  if (!snap.case) { document.getElementById("case").textContent = "waiting for a case…"; return; }
+  if (snap.case !== curCase) {
+    if (curCase !== null) {                      // a new case while the window stays open: start clean
+      resetCrew(); t0 = null; lastStages = {}; lastFindings = 0;
+      document.getElementById("feed").innerHTML = ""; feedInit = false;
+    }
+    curCase = snap.case;
+  }
+  document.getElementById("case").textContent = `${snap.organization || ""}  ·  ${snap.case}`;
+  if (!t0 && snap.opened_at) t0 = Date.parse(/(Z|[+-]\d\d:\d\d)$/.test(snap.opened_at) ? snap.opened_at : snap.opened_at + "Z");
+  document.body.classList.toggle("closed", !!snap.report_ready);
+  document.getElementById("sub").textContent = snap.report_ready
+    ? "Case closed. The report is ready in the chat."
+    : "Your incident response team, working live on this Dell Pro Precision with GB10";
+  const acts0 = snap.activity || [];
+  t1 = snap.report_ready && acts0.length ? Date.parse(acts0[acts0.length - 1].time.replace(/(Z|[+-]\d\d:\d\d)?$/, m => m || "Z")) : null;
+  const c = snap.counts;
+  document.getElementById("kpis").innerHTML = [
+    ["EVENTS SEALED", c.events.toLocaleString()], ["ATTACK PATTERNS", c.detections.toLocaleString()],
+    ["STEPS CONFIRMED", c.findings], ["CLUES (IOCs)", c.iocs], ["DECISIONS FOR YOU", c.decisions, c.decisions > 0],
+    ["REPORT", snap.report_ready ? "READY" : "IN PROGRESS"],
+  ].map(([t, v, al]) => `<div class="kpi${al ? " alert" : ""}"><div class="v">${v}</div><div class="t">${t}</div></div>`).join("");
+  document.getElementById("hosts").innerHTML = snap.hosts.map(h =>
+    `<div class="host ${h.status}">${esc(h.label.replace(/^the /i, ""))}${h.status === "compromised" ? " · INTRUDER" : h.status === "checked" ? " · checked" : ""}</div>`).join("");
+  const box = document.getElementById("stages");
+  box.innerHTML = (snap.stages || []).map(s => {
+    const on = s.status === "confirmed", fl = on && lastStages[s.key] === "not_seen" ? " flash" : "";
+    return `<div class="st${on ? " on" : ""}${fl}" style="--c:${s.color}"><div class="n">${s.n}. ${esc(s.title.toUpperCase())}</div>` +
+           `<div class="h">${on ? esc(s.headline) : "not seen yet"}</div></div>`;
+  }).join("") + `<div class="st hid"><div class="n">STAYED HIDDEN</div><div class="h">${(snap.stealth || []).length} tricks found</div></div>`;
+  (snap.stages || []).forEach(s => lastStages[s.key] = s.status);
+  // crew: who is in the office, who walks in, who is on a break
+  const acts = snap.activity || [];
+  const fresh = [];
+  for (const a of acts) { const key = a.time + "|" + a.agent + "|" + a.summary; if (!seen.has(key)) { seen.add(key); fresh.push(a); } }
+  const wasReady = ready; ready = !!snap.report_ready;
+  const norm = ag => ag in CREW ? ag : "lead";
+  if (first) {
+    const latest = {}; for (const a of acts) latest[norm(a.agent)] = a;
+    for (const k in latest) say(k, latest[k].kind, latest[k].summary, false);
+    if (snap.case) { present.lead = true; applyDesired("lead", false); }
+    lastFindings = c.findings; first = false;
+  } else {
+    fresh.forEach((a, i) => setTimeout(() => say(norm(a.agent), a.kind, a.summary, true), i * 700));
+    if (c.findings > lastFindings && present.lead && !A.lead.trips.length) A.lead.trips.push({key:"board", hold:1600});
+    lastFindings = c.findings;
+    if (ready && !wasReady) KEYS.forEach((k, i) => k !== "lead" && present[k] && setTimeout(() => applyDesired(k, true), 1500 + i * 600));
+  }
+  const feed = document.getElementById("feed");
+  const add = feedInit ? fresh : acts.slice(-40);
+  if (add.length) { const e = feed.querySelector(".empty"); if (e) e.remove(); }
+  for (const a of add) {
+    const cr = CREW[a.agent] || CREW.lead, tm = (a.time || "").slice(11, 19);
+    const d = document.createElement("div");
+    d.className = "item" + (a.kind === "found" ? " found" : "") + (feedInit ? " new" : "");
+    d.style.setProperty("--c", cr.c);
+    d.innerHTML = `<span class="tm">${tm}</span><span class="who">${cr.name}</span>` +
+                  (a.kind === "found" ? '<span class="tag">FOUND</span>' : "") + `<br>${esc(a.summary)}`;
+    feed.insertBefore(d, feed.firstChild);
+  }
+  while (feed.children.length > 40) feed.lastChild.remove();
+  feedInit = true;
+}
+
+function connect() {
+  let es;
+  try { es = new EventSource("/api/stream"); } catch (e) { return poll(); }
+  es.addEventListener("state", ev => render(JSON.parse(ev.data)));
+  es.onerror = () => { es.close(); setTimeout(connect, 2000); };
+}
+function poll() { fetch("/api/state").then(r => r.json()).then(render).finally(() => setTimeout(poll, 2000)); }
+
+setInterval(() => {
+  if (!t0) return;
+  const s = Math.max(0, (((t1 || Date.now()) - t0) / 1000) | 0);
+  document.getElementById("clock").textContent = `${String((s / 60) | 0).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+}, 500);
+
+buildOverlay();
+requestAnimationFrame(frame);
+connect();
+</script>
+</body>
+</html>

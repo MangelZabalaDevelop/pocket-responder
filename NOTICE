@@ -1,0 +1,14 @@
+Pocket Responder
+Copyright 2026 Miguel Zabala
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes the "humanizer" skill by Siqi Chen, licensed under the MIT License
+(skill/humanizer/LICENSE).
+
+Not included and downloaded at install time under their own licenses:
+- Hayabusa and its Sigma-based rules, Yamato Security (https://github.com/Yamato-Security/hayabusa)
+- OTRF Security-Datasets, APT29 evaluation day 1 (https://github.com/OTRF/Security-Datasets)
+
+Pocket Responder is an independent community project. It is not affiliated with, sponsored by or endorsed by
+Dell Technologies, NVIDIA or Perplexity. All trademarks belong to their owners.
